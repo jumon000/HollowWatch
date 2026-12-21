@@ -1,0 +1,42 @@
+name: lab-run
+run-name: lab ${{ inputs.runId }}
+on:
+  workflow_dispatch:
+    inputs:
+      runId:
+        description: Lab run id
+        required: true
+      commit:
+        description: Commit hash shown in the lab
+        required: true
+      sealed:
+        description: Opaque value for the lab (not used here)
+        required: false
+concurrency:
+  group: lab
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund --workspace protocol --workspace e2e --include-workspace-root
+      - run: npx playwright install --with-deps chromium
+        working-directory: e2e
+      - run: node scripts/lab-guard.mjs
+      - name: Test the product
+        run: npm run e2e:lab -- --run-id=${{ inputs.runId }}
+        env:
+          PRODUCT_URL: ${{ secrets.PRODUCT_URL }}
+          CONTROL_TOKEN: ${{ secrets.CONTROL_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-${{ inputs.runId }}
+          path: e2e/reports/${{ inputs.runId }}/**
+          retention-days: 30

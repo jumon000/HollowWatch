@@ -23,24 +23,3 @@ services:
       - key: MAP_TERRAIN
         value: flat
 
-  - type: web
-    name: hollowwatch-lab
-    runtime: node
-    plan: free
-    rootDir: lab
-    buildCommand: npm install
-    startCommand: node server.mjs
-    healthCheckPath: /health
-    envVars:
-      - key: LAB_SECRET
-        sync: false
-      - key: CONTROL_TOKEN
-        sync: false
-      - key: LAB_ACCESS_CODE
-        sync: false
-      - key: GH_TOKEN
-        sync: false
-      - key: GH_REPO
-        value: jumon000/HollowWatch
-      - key: PRODUCT_URL
-        value: https://hollowwatch.onrender.com
