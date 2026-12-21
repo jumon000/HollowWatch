@@ -1,0 +1,35 @@
+{
+  "runId": "20261221-84245b-1",
+  "verdict": "FAILURES",
+  "durationS": 79,
+  "product": "https://hollowwatch.onrender.com",
+  "results": [
+    {
+      "id": "S00",
+      "title": "The dashboard appears after login",
+      "level": 1,
+      "category": "smoke",
+      "evidence": [],
+      "outcome": "pass",
+      "detail": "",
+      "ms": 1237
+    },
+    {
+      "id": "S13",
+      "title": "A private message reaches only its recipient",
+      "level": 3,
+      "category": "privacy",
+      "evidence": [
+        "S13-ola.png",
+        "S13-ola.json",
+        "S13-ana.png",
+        "S13-ana.json",
+        "S13-ben.png",
+        "S13-ben.json"
+      ],
+      "outcome": "fail",
+      "detail": "ben can see a private message in the app (at: private {\"text\":\"the code word is heron\",\"visibleTo\":[\"ola\",\"ana\"],\"hiddenFrom\":[\"ben\"]})",
+      "ms": 75617
+    }
+  ]
+}
