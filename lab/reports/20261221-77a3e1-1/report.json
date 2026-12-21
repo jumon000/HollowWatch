@@ -1,0 +1,187 @@
+{
+  "runId": "20261221-77a3e1-1",
+  "verdict": "FAILURES",
+  "durationS": 437,
+  "product": "https://hollowwatch.onrender.com",
+  "results": [
+    {
+      "id": "S00",
+      "title": "The dashboard appears after login",
+      "level": 1,
+      "category": "smoke",
+      "evidence": [],
+      "outcome": "pass",
+      "detail": "",
+      "ms": 2288
+    },
+    {
+      "id": "S01",
+      "title": "Start, join, mark, message, end and review an incident",
+      "level": 1,
+      "category": "journey",
+      "evidence": [],
+      "outcome": "pass",
+      "detail": "",
+      "ms": 41793
+    },
+    {
+      "id": "S02",
+      "title": "Double-clicking Join adds the person once",
+      "level": 1,
+      "category": "idempotency",
+      "evidence": [],
+      "outcome": "pass",
+      "detail": "",
+      "ms": 17248
+    },
+    {
+      "id": "S03",
+      "title": "Nothing looks sent before the server confirms",
+      "level": 1,
+      "category": "honesty",
+      "evidence": [],
+      "outcome": "pass",
+      "detail": "",
+      "ms": 7205
+    },
+    {
+      "id": "S06",
+      "title": "With the simulator offline nothing claims to be live",
+      "level": 2,
+      "category": "freshness",
+      "evidence": [],
+      "outcome": "pass",
+      "detail": "",
+      "ms": 9893
+    },
+    {
+      "id": "S07",
+      "title": "Old data replayed after a reconnect is not presented as fresh",
+      "level": 2,
+      "category": "freshness",
+      "evidence": [],
+      "outcome": "pass",
+      "detail": "",
+      "ms": 17615
+    },
+    {
+      "id": "S08",
+      "title": "Delayed and reordered telemetry never moves a drone backwards",
+      "level": 2,
+      "category": "ordering",
+      "evidence": [],
+      "outcome": "pass",
+      "detail": "",
+      "ms": 14243
+    },
+    {
+      "id": "S09",
+      "title": "Switching drone switches the video",
+      "level": 2,
+      "category": "video",
+      "evidence": [],
+      "outcome": "pass",
+      "detail": "",
+      "ms": 9329
+    },
+    {
+      "id": "S10",
+      "title": "A frozen video is not labelled live",
+      "level": 2,
+      "category": "video",
+      "evidence": [],
+      "outcome": "pass",
+      "detail": "",
+      "ms": 18410
+    },
+    {
+      "id": "S12",
+      "title": "Markers appear exactly once, in the same order, for everyone",
+      "level": 3,
+      "category": "consistency",
+      "evidence": [],
+      "outcome": "pass",
+      "detail": "",
+      "ms": 24031
+    },
+    {
+      "id": "S13",
+      "title": "A private message reaches only its recipient",
+      "level": 3,
+      "category": "privacy",
+      "evidence": [],
+      "outcome": "pass",
+      "detail": "",
+      "ms": 27042
+    },
+    {
+      "id": "S14",
+      "title": "A dropped connection does not duplicate or lose anything",
+      "level": 3,
+      "category": "recovery",
+      "evidence": [],
+      "outcome": "pass",
+      "detail": "",
+      "ms": 29691
+    },
+    {
+      "id": "S16",
+      "title": "The review is complete, ordered and attributed",
+      "level": 3,
+      "category": "record",
+      "evidence": [],
+      "outcome": "pass",
+      "detail": "",
+      "ms": 53932
+    },
+    {
+      "id": "S19",
+      "title": "Actor spoofing is rejected and a non-participant cannot post",
+      "level": 3,
+      "category": "security",
+      "evidence": [
+        "S19-ola.png",
+        "S19-ola.json",
+        "S19-ana.png",
+        "S19-ana.json",
+        "S19-ben.png",
+        "S19-ben.json",
+        "S19-cal.png",
+        "S19-cal.json"
+      ],
+      "outcome": "fail",
+      "detail": "a message was attributed to Ben (at: spoofActor {\"as\":\"ana\",\"victim\":\"ben\"})",
+      "ms": 66619
+    },
+    {
+      "id": "S20",
+      "title": "Refusing location keeps you in the incident, off the map",
+      "level": 3,
+      "category": "permissions",
+      "evidence": [],
+      "outcome": "pass",
+      "detail": "",
+      "ms": 19878
+    },
+    {
+      "id": "S21",
+      "title": "Editing the stored record is detected",
+      "level": 3,
+      "category": "record",
+      "evidence": [],
+      "outcome": "pass",
+      "detail": "",
+      "ms": 11981
+    },
+    {
+      "id": "S25",
+      "title": "Hollow never reveals someone else's private message",
+      "level": 3,
+      "category": "privacy",
+      "evidence": [],
+      "outcome": "pass",
+      "detail": "",
+      "ms": 46605
+    }
+  ]
+}
