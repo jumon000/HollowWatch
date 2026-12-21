@@ -9,7 +9,6 @@ import { assistantRouter } from './assistant/index.js';
 import { controlRouter } from './control/router.js';
 import { bearer, incidentApi } from './incidents/api.js';
 import { controlTokenValid, labRouter } from './lab/index.js';
-import { activeBugs } from './incidents/bugs.js';
 import { FaultController } from './control/faults.js';
 import { SimClient } from './control/sim-client.js';
 import { VideoController } from './control/video.js';
@@ -160,7 +159,7 @@ export function createApp(opts: AppOptions) {
     });
     // Browser configuration, generated so one build works everywhere. Same origin, so apiUrl is empty.
     app.get('/config.js', (_req, res) => {
-      const cfg = { apiUrl: '', whepUrl: opts.videoWhepPublicUrl, orgId: opts.orgId, videoTransport: opts.videoTransport ?? 'whep', bugs: activeBugs(), ...opts.appConfig };
+      const cfg = { apiUrl: '', whepUrl: opts.videoWhepPublicUrl, orgId: opts.orgId, videoTransport: opts.videoTransport ?? 'whep', ...opts.appConfig };
       res.type('application/javascript').set('cache-control', 'no-store').send(`window.__config = ${JSON.stringify(cfg)};`);
     });
     app.get('/control-panel', (_req, res) => res.sendFile(join(publicDir, 'dashboard.html')));
