@@ -6,7 +6,7 @@ import type { Server } from 'socket.io';
 import { canSee } from '@cockpit/protocol';
 import type { IncidentEvent } from '@cockpit/protocol';
 import { createSession, readToken, type Session } from './auth.js';
-import { bug } from './bugs.js';
+import { bug, uiFlags } from './bugs.js';
 import { GENESIS, append, hashOf, read } from './ledger.js';
 import { IncidentStore, type Command } from './store.js';
 
@@ -26,7 +26,7 @@ export function incidentApi(io: Server, dataDir: string, delayMs: () => number =
 
   const logSession = (s: Session) => {
     const prior = read<{ hash: string }>(sessionsFile);
-    const entry = { seq: prior.length + 1, type: 'session.created', actor: s.sid, actorName: s.name, role: s.role, serverTs: Date.now(), prevHash: prior.at(-1)?.hash ?? GENESIS, hash: '' };
+    const entry = { seq: prior.length + 1, type: 'session.created', actor: s.sid, actorName: s.name, serverTs: Date.now(), prevHash: prior.at(-1)?.hash ?? GENESIS, hash: '' };
     entry.hash = hashOf(entry);
     append(sessionsFile, entry);
   };
@@ -64,11 +64,13 @@ export function incidentApi(io: Server, dataDir: string, delayMs: () => number =
       else online.set(who.sid, left);
       presence();
     });
-    socket.on('incident:command', (msg: Command & { incidentId: string; role?: string }, ack?: (a: unknown) => void) => {
+    socket.on('incident:command', (msg: Command & { incidentId: string; actor?: string; actorName?: string }, ack?: (a: unknown) => void) => {
       const handle = () => {
         let result: unknown;
         try {
-          result = store.command(String(msg?.incidentId), who, msg, msg?.role);
+          // B10: the actor is taken from the message instead of the signed token.
+          const actor = bug('B10') && typeof msg?.actor === 'string' ? { sid: msg.actor, name: String(msg.actorName ?? msg.actor) } : who;
+          result = store.command(String(msg?.incidentId), actor, msg);
         } catch (e) {
           result = { ok: false, error: (e as Error).message };
         }
@@ -87,10 +89,10 @@ export function incidentApi(io: Server, dataDir: string, delayMs: () => number =
 
   const router = Router();
   router.post('/session', (req, res) => {
-    const out = createSession(req.body?.name, req.body?.role, req.body?.adminCode);
+    const out = createSession(req.body?.name);
     if ('error' in out) return res.status(401).json({ error: out.error });
     logSession(out.session);
-    res.json({ sessionId: out.session.sid, token: out.token, role: out.session.role, name: out.session.name, serverNow: Date.now() });
+    res.json({ sessionId: out.session.sid, token: out.token, name: out.session.name, serverNow: Date.now(), ui: uiFlags() });
   });
 
   const authed = (fn: (req: Request, res: Response, who: Session) => unknown) => (req: Request, res: Response) => {

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { Role } from '@cockpit/protocol';
 import { apiFetch } from '../api/client';
 import { useSession } from '../session';
 import { TESTIDS } from '../testids';
@@ -16,11 +15,11 @@ export function LoginPage() {
     setBusy(true);
     setError('');
     try {
-      const res = await apiFetch<{ sessionId: string; token: string; role: Role; name: string; serverNow: number }>('/api/session', {
+      const res = await apiFetch<{ sessionId: string; token: string; name: string; serverNow: number; ui?: string[] }>('/api/session', {
         method: 'POST',
         body: { name },
       });
-      signIn({ sessionId: res.sessionId, token: res.token, role: res.role, name: res.name, clockOffset: res.serverNow - Date.now() });
+      signIn({ sessionId: res.sessionId, token: res.token, name: res.name, ui: res.ui ?? [], clockOffset: res.serverNow - Date.now() });
     } catch (err) {
       setError((err as Error).message);
     } finally {

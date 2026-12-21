@@ -6,6 +6,7 @@
   "scripts": {
     "smoke": "tsx src/runner.ts --smoke",
     "full": "tsx src/runner.ts",
+    "lab": "tsx src/runner.ts --lab",
     "calibrate": "tsx src/calibrate.ts",
     "screenshots": "tsx src/screenshots.ts",
     "typecheck": "tsc --noEmit"

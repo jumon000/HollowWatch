@@ -72,10 +72,16 @@ function html(verdict: string, env: Env, results: Result[]): string {
   return `<!doctype html><meta charset="utf-8"><title>Hollow Watch test report</title><style>body{font:13px system-ui;margin:24px;background:#161616;color:#ececec}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #3a3a3a;padding:6px 8px;text-align:left;vertical-align:top}a{color:#e2592a}.pass td:nth-child(4){color:#3fb37f}.fail td:nth-child(4){color:#e5484d}.error td:nth-child(4){color:#e0a526}</style><h1>${verdict}</h1><p>${esc(env.url)} · ${new Date().toISOString()}</p><table><tr><th>ID</th><th>Level</th><th>Scenario</th><th>Result</th><th>Detail</th><th>Time</th></tr>${rows}</table>`;
 }
 
+/** The Test Lab tier: what one public run covers (about ten minutes on a CI runner). */
+const LAB_TIER = ['S00', 'S01', 'S02', 'S03', 'S06', 'S07', 'S08', 'S09', 'S10', 'S12', 'S13', 'S14', 'S16', 'S19', 'S20', 'S21', 'S25'];
+
 async function main() {
   const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',');
-  const scenarios = loadScenarios().filter((s) => (only ? only.includes(s.id) : !process.argv.includes('--smoke') || s.smoke));
-  const out = join(root, 'e2e', 'reports', new Date().toISOString().replace(/[:.]/g, '-'));
+  const lab = process.argv.includes('--lab');
+  const runId = process.argv.find((a) => a.startsWith('--run-id='))?.slice(9) || new Date().toISOString().replace(/[:.]/g, '-');
+  const scenarios = loadScenarios().filter((s) => (only ? only.includes(s.id) : lab ? LAB_TIER.includes(s.id) : !process.argv.includes('--smoke') || s.smoke));
+  const startedAt = Date.now();
+  const out = join(root, 'e2e', 'reports', runId);
   mkdirSync(out, { recursive: true });
   let env: Env | undefined;
   const results: Result[] = [];
@@ -97,7 +103,7 @@ async function main() {
   }
   const count = (o: string) => results.filter((r) => r.outcome === o).length;
   console.log(`\n${verdict}: ${count('pass')} passed, ${count('fail')} failed, ${count('error')} could not run, ${count('skip')} skipped`);
-  writeFileSync(join(out, 'report.json'), JSON.stringify({ verdict, results }, null, 2));
+  writeFileSync(join(out, 'report.json'), JSON.stringify({ runId, verdict, durationS: Math.round((Date.now() - startedAt) / 1000), product: env?.url ?? null, results }, null, 2));
   if (env) writeFileSync(join(out, 'index.html'), html(verdict, env, results));
   console.log(out);
   process.exit(verdict === 'HEALTHY' ? 0 : verdict === 'FAILURES' ? 1 : 2);

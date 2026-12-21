@@ -7,9 +7,11 @@ import '@fontsource/martian-mono/600.css';
 import { App } from './App';
 import { config } from './config';
 import { installProbe } from './probe';
+import { installErrorReporting } from './report-error';
 import './styles.css';
 
 if (config.testProbe) installProbe();
+installErrorReporting();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

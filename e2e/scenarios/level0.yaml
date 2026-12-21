@@ -1,0 +1,8 @@
+- id: S00
+  title: The dashboard appears after login
+  level: 1
+  category: smoke
+  smoke: true
+  steps:
+    - dashboardRenders: { as: ana }
+    - noPageErrors

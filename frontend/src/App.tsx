@@ -1,3 +1,4 @@
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { DEVICES_TOPIC } from '@cockpit/protocol';
@@ -64,16 +65,18 @@ function Shell() {
           <button type="button" data-testid={TESTIDS.themeToggle} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
             {theme === 'dark' ? 'Light' : 'Dark'}
           </button>
-          <span className="me" data-testid={TESTIDS.meBadge} title={`${me.name} (${me.role})`}>
+          <span className="me" data-testid={TESTIDS.meBadge} title={me.name}>
             {me.name.slice(0, 2).toUpperCase()}
           </span>
           <button type="button" data-testid={TESTIDS.logout} onClick={signOut}>Log out</button>
         </div>
       </header>
-      <Routes>
-        <Route index element={<LivePage />} />
-        <Route path="review" element={<ReviewPage />} />
-      </Routes>
+      <ErrorBoundary label="SOMETHING WENT WRONG" className="map-loading">
+        <Routes>
+          <Route index element={<LivePage />} />
+          <Route path="review" element={<ReviewPage />} />
+        </Routes>
+      </ErrorBoundary>
       <Hollow />
     </div>
   );

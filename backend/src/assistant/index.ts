@@ -5,6 +5,7 @@ import { bearer } from '../incidents/api.js';
 import type { Session } from '../incidents/auth.js';
 import { bug } from '../incidents/bugs.js';
 import type { IncidentStore } from '../incidents/store.js';
+import { controlTokenValid, labSigValid } from '../lab/index.js';
 
 const PER_MINUTE = 10;
 
@@ -32,7 +33,7 @@ export function buildContext(who: Session, incidentId: string | undefined, store
   const s = incidentId ? store.state(incidentId) : undefined;
   if (s?.participants[who.sid]) {
     lines.push(`INCIDENT "${s.title}" (${s.status}), started by ${s.creatorName}`);
-    lines.push('PEOPLE: ' + Object.values(s.participants).filter((p) => p.present).map((p) => `${p.name} (${p.role}${p.location ? '' : ', location not shared'})`).join(', '));
+    lines.push('PEOPLE: ' + Object.values(s.participants).filter((p) => p.present).map((p) => `${p.name} ${p.location ? '' : '(location not shared)'}`).join(', '));
     lines.push('MARKERS: ' + (Object.values(s.markers).map((m) => `by ${m.authorName} at ${m.lat.toFixed(5)},${m.lon.toFixed(5)}`).join('; ') || 'none'));
     // B13: the assistant is given every message, including private ones the caller is not a recipient of.
     const messages = bug('B13')
@@ -40,7 +41,7 @@ export function buildContext(who: Session, incidentId: string | undefined, store
       : store.events(s.id, who).filter((e) => e.type === 'message.sent' && !e.redacted).map((e) => `${e.actorName}: ${e.payload.text}`);
     lines.push('MESSAGES:', ...(messages.length ? messages.slice(-30) : ['none']));
   }
-  const ended = store.list(who).filter((i) => i.status === 'ended' && (who.role === 'admin' || i.joined)).slice(0, 5);
+  const ended = store.list(who).filter((i) => i.status === 'ended').slice(0, 5);
   if (ended.length) lines.push('ENDED INCIDENTS: ' + ended.map((i) => i.title).join('; '));
   return lines.join('\n');
 }
@@ -71,7 +72,12 @@ async function gemini(context: string, message: string): Promise<string> {
 export function assistantRouter(store: IncidentStore, retained: RetainedStore, orgId: string, droneIds: () => Promise<string[]>) {
   const r = Router();
   const calls = new Map<string, number[]>();
+  const modeOf = () => {
+    const m = assistantMode();
+    return m === 'off' ? 'offline' : m;
+  };
   r.get('/assistant/status', (_req, res) => res.json({ mode: assistantMode() }));
+  r.get('/assistant/health', (_req, res) => res.json({ mode: modeOf() }));
   r.post('/assistant/chat', async (req, res) => {
     const who = bearer(req);
     if (!who) return res.status(401).json({ error: 'sign in first' });
@@ -81,7 +87,8 @@ export function assistantRouter(store: IncidentStore, retained: RetainedStore, o
     const recent = (calls.get(who.sid) ?? []).filter((t) => started - t < 60_000);
     if (recent.length >= PER_MINUTE) return res.status(429).json({ error: 'Too many questions, wait a minute.' });
     calls.set(who.sid, [...recent, started]);
-    const mode = assistantMode();
+    // A valid lab signature switches this one request to the free deterministic stub.
+    const mode = labSigValid(req) || controlTokenValid(req) ? 'stub' : assistantMode();
     if (mode === 'off') return res.status(503).json({ error: 'offline' });
     try {
       const context = buildContext(who, req.body?.incidentId, store, retained, orgId, await droneIds().catch(() => []));

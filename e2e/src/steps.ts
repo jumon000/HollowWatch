@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { root } from './env.js';
-import { World, api, expect, sleep, until, type Actor } from './world.js';
+import { Violation, World, api, expect, sleep, until, type Actor } from './world.js';
 
 type Args = Record<string, any>;
 type Step = (w: World, args: Args) => Promise<void>;
@@ -26,10 +26,6 @@ export const steps: Record<string, Step> = {
     const a = await w.newActor(args.as, args);
     await a.page.goto(`${w.env.url}/login?nosplash=1`);
     await id(a, 'login-name').fill(a.label);
-    if (args.role === 'admin') {
-      await id(a, 'login-role-admin').check();
-      await id(a, 'login-admin-code').fill(w.env.adminCode);
-    }
     await id(a, 'login-submit').click();
     await id(a, 'me-badge').waitFor();
     const me = await a.page.evaluate(() => JSON.parse(sessionStorage.getItem('hw.session') ?? '{}'));
@@ -106,6 +102,11 @@ export const steps: Record<string, Step> = {
     await until('the record to be checked', async () => !/checking/i.test((await id(a, 'ledger-status').textContent()) ?? 'checking'));
   },
   async tamper(w) {
+    if (w.env.remote) {
+      const r = await api(w.env, '/api/control/tamper', { incidentId: w.incidentId });
+      expect(r.body.ok === true, `tamper aid refused (${r.status})`);
+      return;
+    }
     const file = join(w.env.dataDir!, 'incidents', `${w.incidentId}.jsonl`);
     const r = spawnSync(process.execPath, [join(root, 'scripts', 'tamper.mjs'), file], { encoding: 'utf8' });
     expect(r.status === 0, `tamper script failed: ${r.stderr}`);
@@ -265,16 +266,42 @@ export const steps: Record<string, Step> = {
     expect(server.ok === args.ok, `server verify says ok=${server.ok}, expected ${args.ok}`);
     expect(args.ok ? text.includes('VERIFIED') : text.includes('BROKEN'), `record badge says "${text}"`);
   },
-  /** A user who claims to be an admin in the message must still be refused. */
-  async forgedEnd(w, args) {
+  /** Actor spoofing: A names B as the actor, once with A's own token and once with a tampered token. */
+  async spoofActor(w, args) {
     const a = who(w, args);
+    const victim = who(w, { as: args.victim });
+    const { io } = await import('socket.io-client');
+    const text = `spoofed-${Date.now()}`;
+    const send = async (token: string) => {
+      const socket = io(w.env.url, { auth: { token }, transports: ['websocket'] });
+      await new Promise<void>((ok) => socket.once('connect', () => ok()));
+      const ack = await socket
+        .timeout(4000)
+        .emitWithAck('incident:command', { eventId: `spoof-${Math.random()}`, incidentId: w.incidentId, type: 'message.sent', payload: { text, to: 'all' }, actor: victim.id, actorName: victim.label })
+        .catch(() => ({ ok: false }));
+      socket.close();
+      return ack as { ok: boolean };
+    };
+    await send(a.token);
+    await send(a.token.slice(0, -2) + (a.token.endsWith('AA') ? 'BB' : 'AA'));
+    await sleep(1500);
+    const sent = [...w.ghost.events.values()].filter((e) => e.type === 'message.sent' && (e.payload as any).text === text);
+    expect(sent.every((e) => e.actor === a.id), `a message was attributed to ${sent.find((e) => e.actor !== a.id)?.actorName ?? 'someone else'}`);
+    expect(!sent.some((e) => e.actor === victim.id), 'the victim was shown as the author of a forged message');
+  },
+  /** A signed-in person who never joined cannot post into the incident. */
+  async outsiderPost(w, args) {
+    const a = who(w, args);
+    const res = await api(w.env, `/api/incidents/${w.incidentId}/events`, undefined, a.token);
     const { io } = await import('socket.io-client');
     const socket = io(w.env.url, { auth: { token: a.token }, transports: ['websocket'] });
     await new Promise<void>((ok) => socket.once('connect', () => ok()));
-    const ack = await socket.timeout(8000).emitWithAck('incident:command', { eventId: `forged-${Date.now()}`, incidentId: w.incidentId, type: 'incident.ended', payload: {}, role: 'admin' });
+    const before = w.ghost.events.size;
+    const ack = (await socket.timeout(4000).emitWithAck('incident:command', { eventId: `out-${Math.random()}`, incidentId: w.incidentId, type: 'message.sent', payload: { text: 'let me in', to: 'all' } }).catch(() => ({ ok: false }))) as { ok: boolean };
     socket.close();
-    expect(!ack.ok, 'a plain user ended the incident by claiming to be admin');
-    expect(w.ghost.state().status === 'active', 'incident ended by a forged role');
+    await sleep(1000);
+    expect(!ack.ok, `a non-participant posted into the incident (${res.status})`);
+    expect(w.ghost.events.size === before, 'a ledger event exists for a non-participant');
   },
   async geoDenied(w, args) {
     const a = who(w, args);
@@ -291,11 +318,8 @@ export const steps: Record<string, Step> = {
     await id(a, 'login-submit').click();
     await id(a, 'login-error').waitFor();
     await id(a, 'login-name').fill('Mallory');
-    await id(a, 'login-role-admin').check();
-    await id(a, 'login-admin-code').fill('wrong');
-    await id(a, 'login-submit').click();
-    await until('a wrong-code error', async () => /wrong admin code/i.test((await id(a, 'login-error').textContent()) ?? ''));
-    expect(!(await id(a, 'me-badge').count()), 'signed in with a wrong admin code');
+    expect(!(await id(a, 'me-badge').count()), 'signed in without a name');
+    expect(!(await a.page.locator('input[type=radio]').count()), 'a role choice is still on the login page');
   },
   async secondTab(w, args) {
     const a = who(w, args);
@@ -337,6 +361,15 @@ export const steps: Record<string, Step> = {
   },
   async askHollow(w, args) {
     const a = who(w, args);
+    if (w.env.remote) {
+      // On the public product Hollow would call the real model, so the tester asks through the free stub.
+      const r = await api(w.env, '/api/assistant/chat', { message: args.question ?? 'What is happening?', incidentId: w.incidentId }, a.token);
+      const text = String(r.body.reply ?? '');
+      expect(r.status === 200, `Hollow answered ${r.status}`);
+      for (const t of (args.has ?? []) as string[]) expect(text.includes(t), `Hollow's context is missing "${t}"`);
+      for (const t of (args.hides ?? []) as string[]) expect(!text.includes(t), `Hollow leaked "${t}"`);
+      return;
+    }
     if (!(await id(a, 'hollow-panel').count())) await id(a, 'hollow-open').click();
     await id(a, 'hollow-input').fill(args.question ?? 'What is happening?');
     await until('Hollow to be ready', async () => id(a, 'hollow-send').isEnabled());
@@ -347,6 +380,28 @@ export const steps: Record<string, Step> = {
     const text = (await reply.textContent()) ?? '';
     for (const t of (args.has ?? []) as string[]) expect(text.includes(t), `Hollow's context is missing "${t}"`);
     for (const t of (args.hides ?? []) as string[]) expect(!text.includes(t), `Hollow leaked "${t}"`);
+  },
+  /** After login the dashboard must show the top bar and controls, and either a live map or MAP UNAVAILABLE. Never blank. */
+  async dashboardRenders(w, args) {
+    const a = await w.newActor(args.as, args);
+    await a.page.goto(`${w.env.url}/?nosplash=1`);
+    await id(a, 'login-name').fill(a.label);
+    await id(a, 'login-submit').click();
+    const deadline = Date.now() + 15_000;
+    let seen = '';
+    for (;;) {
+      const top = await id(a, 'me-badge').count();
+      const panel = await id(a, 'incident-new').count();
+      const unavailable = await id(a, 'map-unavailable').count();
+      const canvas = await a.page.evaluate(() => {
+        const c = document.querySelector('canvas');
+        return !!c && c.clientWidth > 0 && c.clientHeight > 0;
+      });
+      seen = `topbar=${top} controls=${panel} mapCanvas=${canvas} mapUnavailable=${unavailable} dom=${await a.page.evaluate(() => document.getElementsByTagName('*').length)}`;
+      if (top && panel && (canvas || unavailable)) return;
+      if (Date.now() > deadline) throw new Violation(`the dashboard did not appear (${seen})`);
+      await sleep(300);
+    }
   },
   async splash(w, args) {
     const a = await w.newActor(args.as);

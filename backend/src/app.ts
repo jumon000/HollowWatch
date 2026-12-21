@@ -8,6 +8,7 @@ import type { Command, CommandAck } from '@cockpit/protocol';
 import { assistantRouter } from './assistant/index.js';
 import { controlRouter } from './control/router.js';
 import { bearer, incidentApi } from './incidents/api.js';
+import { controlTokenValid, labRouter } from './lab/index.js';
 import { activeBugs } from './incidents/bugs.js';
 import { FaultController } from './control/faults.js';
 import { SimClient } from './control/sim-client.js';
@@ -30,7 +31,7 @@ export interface AppOptions {
   staticDir?: string;
   videoTransport?: 'whep' | 'hls';
   hlsInternal?: string;
-  /** Require an admin session for /api/control (public deployments). */
+  /** Require the X-Control-Token header (CONTROL_TOKEN) for /api/control and the client-error log (public deployments). */
   protectControl?: boolean;
   appConfig?: Record<string, unknown>;
 }
@@ -109,8 +110,38 @@ export function createApp(opts: AppOptions) {
   app.use('/api', incidents.router);
   app.use('/api', assistantRouter(incidents.store, retained, opts.orgId, async () => (await sim.devices()).filter((d) => d.type === 'drone').map((d) => d.id)));
 
-  if (opts.protectControl)
-    app.use('/api/control', (req, res, next) => (req.method === 'GET' || bearer(req)?.role === 'admin' ? next() : res.status(403).json({ error: 'admin only' })));
+  const controlOk = (req: express.Request) => !opts.protectControl || controlTokenValid(req);
+  if (opts.protectControl) app.use('/api/control', (req, res, next) => (controlOk(req) ? next() : res.status(403).json({ error: 'control token required' })));
+
+  // Browser errors, so a blank page can be diagnosed. Small, rate limited, no tokens or personal data kept.
+  const clientErrors: Array<Record<string, unknown>> = [];
+  const errorHits = new Map<string, number[]>();
+  app.post('/api/client-errors', express.json({ limit: '8kb' }), (req, res) => {
+    const who = bearer(req)?.sid ?? req.ip ?? 'anon';
+    const now = Date.now();
+    const recent = (errorHits.get(who) ?? []).filter((t) => now - t < 60_000);
+    if (recent.length >= 20) return res.status(429).end();
+    errorHits.set(who, [...recent, now]);
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const clip = (v: unknown, n: number) => String(v ?? '').slice(0, n);
+    clientErrors.push({ ts: now, message: clip(b.message, 500), stack: clip(b.stack, 2000), route: clip(b.route, 100), userAgent: clip(b.userAgent, 200) });
+    if (clientErrors.length > 200) clientErrors.shift();
+    res.status(204).end();
+  });
+  app.get('/api/client-errors', (req, res) => (controlOk(req) ? res.json({ errors: clientErrors }) : res.status(403).json({ error: 'control token required' })));
+
+  app.use(
+    '/api',
+    labRouter(async () => {
+      await sim.control({ action: 'reset' }).catch(() => undefined);
+      await sim.control({ action: 'start' }).catch(() => undefined);
+      await faults?.clear().catch(() => undefined);
+    }),
+  );
+  app.post('/api/control/tamper', (req, res) => {
+    if (!controlOk(req)) return res.status(403).json({ error: 'control token required' });
+    res.json({ ok: incidents.store.tamper(String(req.body?.incidentId ?? '')) });
+  });
   app.use('/api/control', controlRouter(sim, video, faults));
 
   const staticDir = opts.staticDir;

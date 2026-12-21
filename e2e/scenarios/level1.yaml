@@ -5,18 +5,18 @@
   category: journey
   smoke: true
   steps:
-    - login: { as: admin, role: admin }
+    - login: { as: ola }
     - login: { as: ana }
-    - create: { as: admin }
+    - create: { as: ola }
     - join: { as: ana }
     - mark: { as: ana }
     - say: { as: ana, text: north gate is open }
-    - say: { as: admin, text: copy that }
-    - consistent: { users: [admin, ana] }
-    - end: { as: admin }
-    - openReview: { as: admin }
-    - reviewMatches: { as: admin }
-    - ledger: { as: admin, ok: true }
+    - say: { as: ola, text: copy that }
+    - consistent: { users: [ola, ana] }
+    - end: { as: ola }
+    - openReview: { as: ola }
+    - reviewMatches: { as: ola }
+    - ledger: { as: ola, ok: true }
     - noPageErrors
 - id: S02
   title: Double-clicking Join adds the person once
@@ -24,13 +24,13 @@
   category: idempotency
   smoke: true
   steps:
-    - login: { as: admin, role: admin }
+    - login: { as: ola }
     - login: { as: ana }
-    - create: { as: admin }
+    - create: { as: ola }
     - fault: { kind: socket-delay, value: 800 }
     - join: { as: ana, double: true }
     - clear
-    - count: { as: admin, named: ana, is: 1 }
+    - count: { as: ola, named: ana, is: 1 }
 - id: S03
   title: Nothing looks sent before the server confirms
   level: 1

@@ -1,5 +1,4 @@
 // Live incidents: the frozen contract shared by backend, frontend and the test harness's reference model.
-export type Role = 'admin' | 'user';
 export interface LatLng {
   lat: number;
   lon: number;
@@ -34,7 +33,6 @@ export interface IncidentEvent {
 export interface Participant {
   id: string;
   name: string;
-  role: Role;
   present: boolean;
   location: LatLng | null;
   geo: 'unknown' | 'shared' | 'denied';
@@ -120,7 +118,7 @@ export function reduce(s: IncidentState, ev: IncidentEvent): IncidentState {
     case 'participant.joined':
       next.participants = {
         ...s.participants,
-        [ev.actor]: { id: ev.actor, name: ev.actorName, role: p.role, present: true, location: null, geo: 'unknown', joinedAt: ev.serverTs },
+        [ev.actor]: { id: ev.actor, name: ev.actorName, present: true, location: null, geo: 'unknown', joinedAt: ev.serverTs },
       };
       break;
     case 'participant.left':

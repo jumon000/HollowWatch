@@ -85,8 +85,7 @@ export function open(id: string): void {
 }
 
 function command(incidentId: string, type: IncidentEventType, payload: Record<string, unknown>, eventId = uuid()): Promise<Ack> {
-  const claimed = useSession.getState().me?.role; // the server ignores this and uses the token
-  return socketClient.request<Ack>('incident:command', { eventId, incidentId, type, payload, clientTs: Date.now(), role: claimed });
+  return socketClient.request<Ack>('incident:command', { eventId, incidentId, type, payload, clientTs: Date.now() });
 }
 
 async function run(type: IncidentEventType, payload: Record<string, unknown>, eventId?: string): Promise<Ack> {

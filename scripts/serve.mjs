@@ -52,7 +52,7 @@ if (mediamtx) run('video', mediamtx, [join(root, 'video', 'mediamtx.native.yml')
 else console.warn('[serve] MEDIAMTX_BIN not set: running without video');
 node('backend', join('backend', 'src', 'index.ts'));
 // The simulator needs no secrets beyond its handshake with the backend.
-node('simulator', join('simulator', 'src', 'index.ts'), { GEMINI_API_KEY: '', ADMIN_CODE: '', SESSION_SECRET: '' });
+node('simulator', join('simulator', 'src', 'index.ts'), { GEMINI_API_KEY: '', SESSION_SECRET: '' });
 
 const stop = () => {
   stopping = true;

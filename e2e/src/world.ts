@@ -43,8 +43,8 @@ export class Ghost {
   incidentId = '';
 
   async connect(env: Env): Promise<void> {
-    const res = await api(env, '/api/session', { name: 'Ghost', role: 'admin', adminCode: env.adminCode });
-    if (!res.body.token) throw new Error('ghost could not sign in (is ADMIN_CODE set?)');
+    const res = await api(env, '/api/session', { name: 'Ghost' });
+    if (!res.body.token) throw new Error('ghost could not sign in');
     this.me = res.body.sessionId;
     this.token = res.body.token;
     this.socket = io(env.url, { auth: { 'org-id': 'flytbase', token: this.token }, transports: ['websocket'] });
@@ -100,7 +100,7 @@ export class Ghost {
 export async function api(env: Env, path: string, body?: unknown, token?: string, method = body ? 'POST' : 'GET') {
   const res = await fetch(env.url + path, {
     method,
-    headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}), ...(env.controlToken ? { 'x-control-token': env.controlToken } : {}) },
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(20_000),
   });

@@ -14,7 +14,7 @@ function describe(e: IncidentEvent, name: (id: string) => string): string {
   switch (e.type) {
     case 'incident.started': return `Started "${p.title}"`;
     case 'incident.ended': return 'Ended the incident';
-    case 'participant.joined': return `Joined as ${p.role}`;
+    case 'participant.joined': return 'Joined';
     case 'participant.left': return 'Left';
     case 'participant.located': return p.denied ? 'Declined to share location' : `Shared location ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
     case 'marker.placed': return `Placed a marker at ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;

@@ -9,7 +9,8 @@ export const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 export interface Env {
   url: string;
-  adminCode: string;
+  /** CONTROL_TOKEN for a protected public product (faults, tamper aid, Hollow stub) */
+  controlToken: string;
   remote: boolean;
   dataDir: string | null;
   hasVideo: boolean;
@@ -37,12 +38,17 @@ async function healthy(url: string): Promise<any> {
 }
 
 export async function startEnv(): Promise<Env> {
-  const remote = process.env.E2E_BASE_URL?.replace(/\/$/, '');
+  const remote = (process.env.E2E_BASE_URL || process.env.PRODUCT_URL)?.replace(/\/$/, '');
   const settings = { ...dotenv(), ...process.env } as Record<string, string>;
   if (remote) {
-    const health = await healthy(remote);
+    // A free Render service may be asleep: give it up to two minutes to wake.
+    let health = await healthy(remote);
+    for (let i = 0; !health && i < 24; i++) {
+      await new Promise((r) => setTimeout(r, 5000));
+      health = await healthy(remote);
+    }
     if (!health) throw new Error(`not reachable: ${remote}`);
-    return { url: remote, adminCode: settings.ADMIN_CODE ?? '', remote: true, dataDir: null, hasVideo: health.video === 'up', stop: async () => {} };
+    return { url: remote, controlToken: settings.CONTROL_TOKEN ?? '', remote: true, dataDir: null, hasVideo: health.video === 'up', stop: async () => {} };
   }
   const port = settings.E2E_PORT || '4310';
   const url = `http://127.0.0.1:${port}`;
@@ -59,7 +65,6 @@ export async function startEnv(): Promise<Env> {
       DATA_DIR: dataDir,
       TEST_PROBE: '1',
       ASSISTANT_MODE: process.env.ASSISTANT_MODE || 'stub',
-      ADMIN_CODE: 'e2e-admin',
       SIM_DRONES: '2',
       PROTECT_CONTROL: 'false',
       VIDEO_TRANSPORT: process.env.VIDEO_TRANSPORT || 'whep',
@@ -79,7 +84,7 @@ export async function startEnv(): Promise<Env> {
   for (;;) {
     const h = await healthy(url);
     if (h?.simulator === 'connected' && (h.video === 'up' || !settings.MEDIAMTX_BIN))
-      return { url, adminCode: 'e2e-admin', remote: false, dataDir, hasVideo: h.video === 'up', stop };
+      return { url, controlToken: '', remote: false, dataDir, hasVideo: h.video === 'up', stop };
     if (Date.now() > deadline) {
       await stop();
       throw new Error('stack did not become healthy; see e2e/reports/stack.log');

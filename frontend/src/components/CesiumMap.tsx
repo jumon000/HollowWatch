@@ -399,6 +399,8 @@ export function CesiumMap({ incident, onPick, onDrone, instant }: CesiumMapProps
   const containerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<Cesium.Viewer | null>(null);
   const [view, setViewState] = useState<MapView>('3d');
+  const [failure, setFailure] = useState<Error | null>(null);
+  if (failure) throw failure; // caught by the ErrorBoundary around the map
   const callbacks = useRef({ onPick, onDrone });
   callbacks.current = { onPick, onDrone };
 
@@ -406,7 +408,18 @@ export function CesiumMap({ incident, onPick, onDrone, instant }: CesiumMapProps
     const container = containerRef.current;
     if (!container) return;
 
-    const viewer = new Cesium.Viewer(container, viewerOptions());
+    // No WebGL (or a forced error with ?maperror=1) must show MAP UNAVAILABLE, never a blank page.
+    if (new URLSearchParams(location.search).get('maperror') === '1') {
+      setFailure(new Error('forced map error'));
+      return;
+    }
+    let viewer: Cesium.Viewer;
+    try {
+      viewer = new Cesium.Viewer(container, viewerOptions());
+    } catch (e) {
+      setFailure(e instanceof Error ? e : new Error(String(e)));
+      return;
+    }
     viewerRef.current = viewer;
     tuneScene(viewer);
     void applyTerrain(viewer, config.mapTerrain);

@@ -31,4 +31,9 @@ export const config = {
 };
 
 /** Injected bugs for the blind test run (docs/bugs.md). Default: none. */
-export const bug = (id: string): boolean => (w.bugs ?? []).includes(id);
+export const bug = (id: string): boolean => (w.bugs ?? []).includes(id) || uiFlags().includes(`k${id.slice(1)}`);
+
+let uiFlags: () => string[] = () => [];
+export const setUiFlags = (fn: () => string[]) => {
+  uiFlags = fn;
+};

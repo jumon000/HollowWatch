@@ -19,7 +19,8 @@
     "serve": "node scripts/serve.mjs",
     "e2e:smoke": "npm run smoke -w e2e",
     "e2e:full": "npm run full -w e2e",
-    "e2e:calibrate": "npm run calibrate -w e2e"
+    "e2e:calibrate": "npm run calibrate -w e2e",
+    "e2e:lab": "npm run lab -w e2e"
   },
   "devDependencies": {
     "concurrently": "^9.1.0"

@@ -1,6 +1,6 @@
 /** Event-sourced incidents: the server assigns order, drops duplicates, checks permission and writes the record. */
 import { randomUUID } from 'node:crypto';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { canSee, emptyIncident, reduce } from '@cockpit/protocol';
 import type { IncidentEvent, IncidentEventType, IncidentState, IncidentSummary, LatLng } from '@cockpit/protocol';
@@ -93,12 +93,11 @@ export class IncidentStore {
     const id = `inc-${randomUUID().slice(0, 8)}`;
     this.entries.set(id, { state: emptyIncident(id), lastHash: GENESIS, acks: new Map() });
     this.commit(id, who, { eventId: startId, type: 'incident.started' }, { title: t, location: { lat: location.lat, lon: location.lon } });
-    this.commit(id, who, { eventId: randomUUID(), type: 'participant.joined' }, { role: who.role });
+    this.commit(id, who, { eventId: randomUUID(), type: 'participant.joined' }, {});
     return { id };
   }
 
-  /** `claimedRole` is whatever the client says about itself. It is only ever trusted by bug B10. */
-  command(id: string, who: Session, cmd: Command, claimedRole?: string): Ack {
+  command(id: string, who: Session, cmd: Command): Ack {
     const e = this.entries.get(id);
     if (!e) return { ok: false, error: 'unknown incident' };
     if (!cmd || typeof cmd.eventId !== 'string' || !cmd.eventId) return { ok: false, error: 'invalid command' };
@@ -114,10 +113,10 @@ export class IncidentStore {
     if (joining) {
       if (me?.present) {
         // B1: the server's duplicate check is skipped, so a second click adds the same person again.
-        if (bug('B1')) return done(this.commit(id, { ...who, sid: `${who.sid}~${s.seq}` }, { ...cmd, eventId: randomUUID() }, { role: who.role }));
+        if (bug('B1')) return done(this.commit(id, { ...who, sid: `${who.sid}~${s.seq}` }, { ...cmd, eventId: randomUUID() }, {}));
         return { ok: true, seq: s.seq };
       }
-      return done(this.commit(id, who, cmd, { role: who.role }));
+      return done(this.commit(id, who, cmd, {}));
     }
     if (!me?.present) return { ok: false, error: 'Join the incident first.' };
 
@@ -151,9 +150,8 @@ export class IncidentStore {
         return done(this.commit(id, who, cmd, { text, to }));
       }
       case 'incident.ended': {
-        const role = bug('B10') && claimedRole ? claimedRole : who.role; // B10: trusts the role the client sends
         // PRD-TODO(§7.1): who may end an incident.
-        if (!s.participants[who.sid]?.present && role !== 'admin') return { ok: false, error: 'Join the incident to end it.' };
+        if (!s.participants[who.sid]?.present) return { ok: false, error: 'Join the incident to end it.' };
         return done(this.commit(id, who, cmd, {}));
       }
       default:
@@ -168,10 +166,23 @@ export class IncidentStore {
       .map((e) => (bug('B8') || canSee(e, who.sid) ? e : { ...e, payload: {}, redacted: true }));
   }
 
-  /** PRD-TODO(§7.5): admins review everything; users review incidents they took part in. */
+  /** PRD-TODO(§7.5): any signed-in person may review an incident. */
   mayRead(id: string, who: Session): boolean {
     const s = this.state(id);
     return !!s;
+  }
+
+  /** Test aid (control-token only): edits one entry in the middle of a record so verification must notice. */
+  tamper(id: string): boolean {
+    const file = this.file(id);
+    const lines = readFileSync(file, 'utf8').split('\n').filter(Boolean);
+    if (lines.length < 3) return false;
+    const i = Math.floor((lines.length - 1) / 2);
+    const entry = JSON.parse(lines[i]);
+    entry.actorName = `${entry.actorName} (edited)`;
+    lines[i] = JSON.stringify(entry);
+    writeFileSync(file, lines.join('\n') + '\n');
+    return true;
   }
 
   verify(id: string) {

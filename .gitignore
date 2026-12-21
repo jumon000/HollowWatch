@@ -15,3 +15,4 @@ docs/BUILD_CONTEXT.md
 auto.crt
 auto.key
 *.pem
+lab/node_modules/

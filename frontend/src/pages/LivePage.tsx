@@ -1,5 +1,6 @@
 import { Suspense, lazy, useState } from 'react';
 import type { LatLng } from '@cockpit/protocol';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import { AlertToasts } from '../components/AlertToasts';
 import { DeviceList } from '../components/DeviceList';
 import { DroneCard } from '../components/DroneCard';
@@ -25,9 +26,11 @@ export function LivePage() {
   return (
     <div className={rail ? 'live rail' : 'live'}>
       <main className="map-area">
-        <Suspense fallback={<div className="map-loading">Loading map</div>}>
-          <CesiumMap incident={incident} onPick={picking === 'none' ? undefined : pick} onDrone={() => setCard(true)} />
-        </Suspense>
+        <ErrorBoundary>
+          <Suspense fallback={<div className="map-loading">Loading map</div>}>
+            <CesiumMap incident={incident} onPick={picking === 'none' ? undefined : pick} onDrone={() => setCard(true)} />
+          </Suspense>
+        </ErrorBoundary>
         {card && <DroneCard onClose={() => setCard(false)} />}
       </main>
       <aside className="side">

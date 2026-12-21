@@ -62,7 +62,7 @@ export function VideoTile() {
   }, [aerial]);
   const age = ageOf(dd, 'global_position');
   const playing = bug('B6') ? 'live' : moving ? 'live' : 'frozen';
-  const label = aerial ? (age !== null && age < 3000 ? 'live' : 'frozen') : !enabled ? 'off' : bug('B6') ? 'live' : state === 'playing' ? playing : state;
+  const label = aerial && !enabled ? (age !== null && age < 3000 ? 'live' : 'frozen') : !enabled ? 'off' : bug('B6') ? 'live' : state === 'playing' ? playing : state;
   videoInfo.droneId = droneId ?? null;
   videoInfo.label = label;
   videoInfo.element = videoRef.current;
@@ -75,11 +75,19 @@ export function VideoTile() {
           {label}
         </span>
       </div>
-      {aerial ? (
-        <AerialFeed droneId={droneId!} />
-      ) : enabled ? (
-        <video data-testid={TESTIDS.videoPlayer} data-state={state} ref={videoRef} autoPlay muted playsInline className="video-player" />
-      ) : (
+      {aerial && <AerialFeed droneId={droneId!} />}
+      {enabled ? (
+        <video
+          data-testid={TESTIDS.videoPlayer}
+          data-state={state}
+          ref={videoRef}
+          autoPlay
+          muted
+          playsInline
+          className="video-player"
+          style={aerial ? { position: 'absolute', width: 2, height: 2, opacity: 0, pointerEvents: 'none' } : undefined}
+        />
+      ) : aerial ? null : (
         <div className="video-placeholder" data-testid={TESTIDS.videoPlayer} data-state="off">
           Video off
         </div>
