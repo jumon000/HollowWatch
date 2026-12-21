@@ -1,0 +1,231 @@
+{
+  "probe": {
+    "incident": {
+      "id": "inc-90eb45ee",
+      "status": "active",
+      "seq": 19
+    },
+    "me": {
+      "participantId": "0647f1d1-8b9",
+      "name": "Ola"
+    },
+    "participants": [
+      {
+        "id": "0647f1d1-8b9",
+        "name": "Ola",
+        "location": {
+          "lat": 18.5618,
+          "lon": 73.6951
+        }
+      },
+      {
+        "id": "629f88de-d45",
+        "name": "Ghost",
+        "location": null
+      },
+      {
+        "id": "21bb7c8d-1e8",
+        "name": "Ana",
+        "location": {
+          "lat": 18.5618,
+          "lon": 73.6951
+        }
+      },
+      {
+        "id": "149c6dbc-a64",
+        "name": "Ben",
+        "location": {
+          "lat": 18.5618,
+          "lon": 73.6951
+        }
+      }
+    ],
+    "markers": [],
+    "messages": [
+      {
+        "id": "spoof-0.4641087658662302",
+        "from": "149c6dbc-a64",
+        "to": "all",
+        "text": "spoofed-1797849242386",
+        "seq": 15
+      }
+    ],
+    "selectedDroneId": "drone-1",
+    "drones": [
+      {
+        "id": "drone-1",
+        "shown": {
+          "lat": 26.1426858222572,
+          "lon": 91.7360067095317,
+          "height": 30
+        },
+        "traceSeq": 3887,
+        "freshness": "live"
+      },
+      {
+        "id": "drone-2",
+        "shown": {
+          "lat": 20.294645032448766,
+          "lon": 85.82141375615515,
+          "height": 30
+        },
+        "traceSeq": 3887,
+        "freshness": "live"
+      },
+      {
+        "id": "drone-3",
+        "shown": {
+          "lat": 23.26317334752329,
+          "lon": 77.40984658441539,
+          "height": 30
+        },
+        "traceSeq": 3887,
+        "freshness": "live"
+      },
+      {
+        "id": "drone-4",
+        "shown": {
+          "lat": 18.52428600508583,
+          "lon": 73.8595056115837,
+          "height": 30
+        },
+        "traceSeq": 3886,
+        "freshness": "live"
+      },
+      {
+        "id": "drone-5",
+        "shown": {
+          "lat": 15.489620683659314,
+          "lon": 73.83291958375162,
+          "height": 30
+        },
+        "traceSeq": 3886,
+        "freshness": "live"
+      },
+      {
+        "id": "drone-10",
+        "shown": {
+          "lat": 26.14266887399753,
+          "lon": 91.73839177264165,
+          "height": 30
+        },
+        "traceSeq": 51,
+        "freshness": "live"
+      }
+    ],
+    "mapEntities": [
+      {
+        "id": "dock-1",
+        "kind": "dock",
+        "lat": 26.1445,
+        "lon": 91.7362,
+        "alt": -0.00257933838931891
+      },
+      {
+        "id": "dock-2",
+        "kind": "dock",
+        "lat": 20.296099999999992,
+        "lon": 85.8245,
+        "alt": -14690.787885343669
+      },
+      {
+        "id": "dock-3",
+        "kind": "dock",
+        "lat": 23.259899999999995,
+        "lon": 77.4126,
+        "alt": -6416.069105980492
+      },
+      {
+        "id": "dock-4",
+        "kind": "dock",
+        "lat": 18.5204,
+        "lon": 73.8567,
+        "alt": -9377.807918310122
+      },
+      {
+        "id": "dock-5",
+        "kind": "dock",
+        "lat": 15.490900000000003,
+        "lon": 73.82780000000001,
+        "alt": -15345.137598916921
+      },
+      {
+        "id": "drone-1",
+        "kind": "drone",
+        "lat": 26.142685822257203,
+        "lon": 91.7360067095317,
+        "alt": 29.9974206687961
+      },
+      {
+        "id": "drone-2",
+        "kind": "drone",
+        "lat": 20.29464503244877,
+        "lon": 85.82141375615515,
+        "alt": -14660.787885345384
+      },
+      {
+        "id": "drone-3",
+        "kind": "drone",
+        "lat": 23.26317334752328,
+        "lon": 77.40984658441539,
+        "alt": -6386.069105981703
+      },
+      {
+        "id": "drone-4",
+        "kind": "drone",
+        "lat": 18.52428600508583,
+        "lon": 73.8595056115837,
+        "alt": -9347.807918310644
+      },
+      {
+        "id": "drone-5",
+        "kind": "drone",
+        "lat": 15.48962068365931,
+        "lon": 73.83291958375162,
+        "alt": -15315.137598915324
+      },
+      {
+        "id": "0647f1d1-8b9",
+        "kind": "participant",
+        "lat": 18.561799999999998,
+        "lon": 73.6951,
+        "alt": 0
+      },
+      {
+        "id": "dock-10",
+        "kind": "dock",
+        "lat": 26.14266887399753,
+        "lon": 91.73839177264165,
+        "alt": -0.0031568975949553472
+      },
+      {
+        "id": "drone-10",
+        "kind": "drone",
+        "lat": 26.142668873997533,
+        "lon": 91.73839177264165,
+        "alt": 29.996843113380276
+      },
+      {
+        "id": "21bb7c8d-1e8",
+        "kind": "participant",
+        "lat": 18.561799999999998,
+        "lon": 73.6951,
+        "alt": 0
+      },
+      {
+        "id": "149c6dbc-a64",
+        "kind": "participant",
+        "lat": 18.561799999999998,
+        "lon": 73.6951,
+        "alt": 0
+      }
+    ],
+    "video": {
+      "droneId": null,
+      "label": "off",
+      "pcAvailable": false
+    },
+    "connection": "connected"
+  },
+  "errors": []
+}
