@@ -15,12 +15,12 @@ const same = (a: string, b: string) => Buffer.byteLength(a) === Buffer.byteLengt
 export function createSession(name: unknown, role: unknown, adminCode: unknown): { session: Session; token: string } | { error: string } {
   const clean = typeof name === 'string' ? name.trim() : '';
   if (!clean || clean.length > 40) return { error: 'Enter a name (1-40 characters).' };
-  if (role !== 'admin' && role !== 'user') return { error: 'Choose User or Admin.' };
-  if (role === 'admin') {
+  const kind: Role = role === 'admin' ? 'admin' : 'user';
+  if (kind === 'admin') {
     const expected = process.env.ADMIN_CODE ?? '';
     if (!expected || typeof adminCode !== 'string' || !same(adminCode, expected)) return { error: 'Wrong admin code.' };
   }
-  const session: Session = { sid: randomUUID().slice(0, 12), name: clean, role };
+  const session: Session = { sid: randomUUID().slice(0, 12), name: clean, role: kind };
   const body = Buffer.from(JSON.stringify(session)).toString('base64url');
   return { session, token: `${body}.${sign(body)}` };
 }

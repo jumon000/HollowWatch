@@ -160,6 +160,8 @@ export interface AddDroneRequest {
   name?: string;
   latitude?: number;
   longitude?: number;
+  /** Take off at once and hold position (an incident site). */
+  hover?: boolean;
 }
 
 export interface PublishMessage {

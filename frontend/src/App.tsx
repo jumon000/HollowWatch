@@ -65,7 +65,7 @@ function Shell() {
             {theme === 'dark' ? 'Light' : 'Dark'}
           </button>
           <span className="me" data-testid={TESTIDS.meBadge} title={`${me.name} (${me.role})`}>
-            {me.name.slice(0, 2).toUpperCase()} · {me.role}
+            {me.name.slice(0, 2).toUpperCase()}
           </span>
           <button type="button" data-testid={TESTIDS.logout} onClick={signOut}>Log out</button>
         </div>

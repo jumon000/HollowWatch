@@ -105,7 +105,7 @@ export function createApp(opts: AppOptions) {
     }
   });
 
-  const incidents = incidentApi(hub.io, opts.dataDir ?? join(publicDir, '..', 'data'), () => faults?.delayFor() ?? 0);
+  const incidents = incidentApi(hub.io, opts.dataDir ?? join(publicDir, '..', 'data'), () => faults?.delayFor() ?? 0, sim);
   app.use('/api', incidents.router);
   app.use('/api', assistantRouter(incidents.store, retained, opts.orgId, async () => (await sim.devices()).filter((d) => d.type === 'drone').map((d) => d.id)));
 

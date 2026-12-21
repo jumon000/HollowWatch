@@ -65,7 +65,7 @@ export class World {
           : destination(this.opts.home, 90, DOCK_SPACING_M * Math.max(0, i - PRESET_SITES.length));
     const dockId = `dock-${n}`;
     const droneId = `drone-${n}`;
-    const name = (req.name ?? '').trim() || (preset ? `Drone ${n} · ${preset.name.split(',')[1].trim()}` : `Drone ${n}`);
+    const name = (req.name ?? '').trim() || `Drone ${n}`;
     const elevation = preset && !(typeof req.latitude === 'number') ? preset.elevation : this.opts.homeElevation;
     const dock = new Dock({ id: dockId, name: `Dock ${n}`, droneId, location: { ...pos, altitude: elevation } });
     const drone = new Drone({
@@ -74,13 +74,14 @@ export class World {
       dockId,
       home: pos,
       homeElevation: elevation,
+      hover: req.hover === true,
       patrolRadiusM: preset && this.opts.autoFly ? 150 + i * 40 : undefined,
       heading: Math.round((45 + i * 90 + this.rng() * 20 - 10) % 360),
     });
     this.docks.set(dockId, dock);
     this.drones.set(droneId, drone);
     this.devicesDirty = true;
-    if (preset && this.opts.autoFly) drone.command({ deviceId: droneId, type: 'takeoff' });
+    if ((preset && this.opts.autoFly) || req.hover) drone.command({ deviceId: droneId, type: 'takeoff' });
     return {
       drone: { id: droneId, type: 'drone', name, dockId },
       dock: { id: dockId, type: 'dock', name: dock.name, droneId },

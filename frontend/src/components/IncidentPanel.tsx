@@ -51,7 +51,7 @@ export function IncidentPanel({ picking, setPicking, picked, setPicked }: Props)
 
   if (incident && joined) {
     const active = incident.status === 'active';
-    const canEnd = me.role === 'admin' || incident.createdBy === me.sessionId; // PRD-TODO(§7.1)
+    const canEnd = true;
     const markers = Object.values(incident.markers);
     return (
       <section className="block">
@@ -66,7 +66,7 @@ export function IncidentPanel({ picking, setPicking, picked, setPicked }: Props)
             .map((p) => (
               <li key={p.id} data-testid={participantRowTestId(p.id)}>
                 <span className={`status ${online.includes(p.id) ? 'ok' : 'off'}`}>{p.name}</span>
-                <span className="dim">{p.role}{p.location ? '' : ' · no location'}</span>
+                <span className="dim">{p.location ? '' : 'no location'}</span>
               </li>
             ))}
         </ul>
@@ -80,7 +80,7 @@ export function IncidentPanel({ picking, setPicking, picked, setPicked }: Props)
             {markers.map((m) => (
               <li key={m.id}>
                 <span>▲ {m.authorName}</span>
-                {active && (m.author === me.sessionId || me.role === 'admin') && (
+                {active && (
                   <button type="button" aria-label={`Remove marker by ${m.authorName}`} onClick={() => void removeMarker(m.id)}>
                     Remove
                   </button>

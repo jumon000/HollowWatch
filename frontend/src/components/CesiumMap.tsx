@@ -135,7 +135,9 @@ function tuneScene(viewer: Cesium.Viewer): void {
   if (scene.sun) scene.sun.show = false;
   if (scene.moon) scene.moon.show = false;
   const ctrl = scene.screenSpaceCameraController;
-  ctrl.minimumZoomDistance = 20;
+  ctrl.minimumZoomDistance = 2;
+  ctrl.enableCollisionDetection = false;
+  ctrl.enableZoom = true;
   ctrl.maximumZoomDistance = 60_000_000;
   ctrl.enableLook = false;
 }

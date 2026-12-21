@@ -33,6 +33,8 @@ export interface DroneOptions {
   heading: number;
   /** Demo drones circle their dock at this radius (m) instead of flying straight, and drain slowly. */
   patrolRadiusM?: number;
+  /** Hold position in the air instead of moving. */
+  hover?: boolean;
 }
 
 export class Drone {
@@ -60,6 +62,7 @@ export class Drone {
   landInPlace = false;
 
   private readonly patrolRadiusM: number;
+  private readonly hover: boolean;
   private simTime = 0;
   private lowBatteryWarned = false;
   private pendingAlerts: AlertPayload[] = [];
@@ -72,13 +75,14 @@ export class Drone {
     this.homeElevation = opts.homeElevation;
     this.heading = opts.heading;
     this.patrolRadiusM = opts.patrolRadiusM ?? 0;
+    this.hover = opts.hover === true;
     this.latitude = opts.home.latitude;
     this.longitude = opts.home.longitude;
     this.yaw = opts.heading;
   }
 
   get isPatrol(): boolean {
-    return this.patrolRadiusM > 0;
+    return this.patrolRadiusM > 0 || this.hover;
   }
 
   get inAir(): boolean {
@@ -117,6 +121,7 @@ export class Drone {
         break;
       }
       case 'in_flight': {
+        if (this.hover) break;
         this.hSpeed = CRUISE_SPEED;
         if (this.patrolRadiusM > 0) this.yaw = (this.yaw + ((CRUISE_SPEED * dtSec) / this.patrolRadiusM) * (180 / Math.PI) + 360) % 360;
         const next = destination({ latitude: this.latitude, longitude: this.longitude }, this.yaw, CRUISE_SPEED * dtSec);
@@ -143,7 +148,7 @@ export class Drone {
     }
 
     if (this.inAir) {
-      this.battery = Math.max(0, this.battery - BATTERY_DRAIN_PER_SEC * (this.patrolRadiusM > 0 ? 0.1 : 1) * dtSec);
+      this.battery = Math.max(0, this.battery - BATTERY_DRAIN_PER_SEC * (this.isPatrol ? 0.1 : 1) * dtSec);
       if (this.battery <= LOW_BATTERY_WARN && !this.lowBatteryWarned) {
         this.lowBatteryWarned = true;
         this.alert('warning', 'LOW_BATTERY', `${this.name} battery at ${Math.round(this.battery)}%`);

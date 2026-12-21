@@ -7,8 +7,6 @@ import { TESTIDS } from '../testids';
 export function LoginPage() {
   const signIn = useSession((s) => s.signIn);
   const [name, setName] = useState('');
-  const [role, setRole] = useState<Role>('user');
-  const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -20,7 +18,7 @@ export function LoginPage() {
     try {
       const res = await apiFetch<{ sessionId: string; token: string; role: Role; name: string; serverNow: number }>('/api/session', {
         method: 'POST',
-        body: { name, role, adminCode: role === 'admin' ? code : undefined },
+        body: { name },
       });
       signIn({ sessionId: res.sessionId, token: res.token, role: res.role, name: res.name, clockOffset: res.serverNow - Date.now() });
     } catch (err) {
@@ -38,21 +36,6 @@ export function LoginPage() {
           Name
           <input data-testid={TESTIDS.loginName} value={name} maxLength={40} autoFocus onChange={(e) => setName(e.target.value)} />
         </label>
-        <fieldset>
-          <legend>Role</legend>
-          <label>
-            <input type="radio" name="role" data-testid={TESTIDS.loginRoleUser} checked={role === 'user'} onChange={() => setRole('user')} /> User
-          </label>
-          <label>
-            <input type="radio" name="role" data-testid={TESTIDS.loginRoleAdmin} checked={role === 'admin'} onChange={() => setRole('admin')} /> Admin
-          </label>
-        </fieldset>
-        {role === 'admin' && (
-          <label>
-            Admin code
-            <input type="password" data-testid={TESTIDS.loginAdminCode} value={code} onChange={(e) => setCode(e.target.value)} />
-          </label>
-        )}
         {error && (
           <p className="error" role="alert" data-testid={TESTIDS.loginError}>
             {error}

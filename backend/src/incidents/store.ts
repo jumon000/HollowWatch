@@ -141,7 +141,7 @@ export class IncidentStore {
         const m = s.markers[p.markerId];
         if (!m) return { ok: false, error: 'unknown marker' };
         // PRD-TODO(§7.4): who may remove a marker.
-        if (m.author !== who.sid && who.role !== 'admin') return { ok: false, error: 'Only the author or an admin can remove a marker.' };
+        
         return done(this.commit(id, who, cmd, { markerId: p.markerId }));
       }
       case 'message.sent': {
@@ -153,7 +153,7 @@ export class IncidentStore {
       case 'incident.ended': {
         const role = bug('B10') && claimedRole ? claimedRole : who.role; // B10: trusts the role the client sends
         // PRD-TODO(§7.1): who may end an incident.
-        if (role !== 'admin' && s.createdBy !== who.sid) return { ok: false, error: 'Only an admin or the creator can end an incident.' };
+        if (!s.participants[who.sid]?.present && role !== 'admin') return { ok: false, error: 'Join the incident to end it.' };
         return done(this.commit(id, who, cmd, {}));
       }
       default:
@@ -171,7 +171,7 @@ export class IncidentStore {
   /** PRD-TODO(§7.5): admins review everything; users review incidents they took part in. */
   mayRead(id: string, who: Session): boolean {
     const s = this.state(id);
-    return !!s && (who.role === 'admin' || !!s.participants[who.sid]);
+    return !!s;
   }
 
   verify(id: string) {

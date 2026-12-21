@@ -5,6 +5,9 @@ import { useTelemetryStore } from '../store/telemetry.store';
 import { TESTIDS } from '../testids';
 import { playHls } from './hls';
 import { playWhep, type WhepState } from './whep';
+import { AerialFeed } from './AerialFeed';
+import { SITES } from '../sites';
+import { ageOf } from '../freshness';
 
 const FROZEN_MS = 2500;
 
@@ -49,8 +52,17 @@ export function VideoTile() {
     return () => clearInterval(timer);
   }, [url]);
 
+  const aerial = config.videoTransport === 'hls' && !!droneId;
+  const dd = useTelemetryStore((s) => (droneId ? s.data[droneId] : undefined));
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!aerial) return;
+    const t = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [aerial]);
+  const age = ageOf(dd, 'global_position');
   const playing = bug('B6') ? 'live' : moving ? 'live' : 'frozen';
-  const label = !enabled ? 'off' : bug('B6') ? 'live' : state === 'playing' ? playing : state;
+  const label = aerial ? (age !== null && age < 3000 ? 'live' : 'frozen') : !enabled ? 'off' : bug('B6') ? 'live' : state === 'playing' ? playing : state;
   videoInfo.droneId = droneId ?? null;
   videoInfo.label = label;
   videoInfo.element = videoRef.current;
@@ -58,12 +70,14 @@ export function VideoTile() {
   return (
     <div className="video-tile">
       <div className="video-header">
-        <span>FPV {device?.name ? `· ${device.name}` : ''}</span>
+        <span>{aerial && droneId ? `${device?.name ?? droneId}${SITES[droneId] ? ` · ${SITES[droneId]}` : ' · Incident'}` : `FPV ${device?.name ? `· ${device.name}` : ''}`}</span>
         <span className={`video-state video-state-${label}`} data-testid={TESTIDS.videoState}>
           {label}
         </span>
       </div>
-      {enabled ? (
+      {aerial ? (
+        <AerialFeed droneId={droneId!} />
+      ) : enabled ? (
         <video data-testid={TESTIDS.videoPlayer} data-state={state} ref={videoRef} autoPlay muted playsInline className="video-player" />
       ) : (
         <div className="video-placeholder" data-testid={TESTIDS.videoPlayer} data-state="off">

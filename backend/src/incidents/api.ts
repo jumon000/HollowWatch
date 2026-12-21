@@ -10,9 +10,15 @@ import { bug } from './bugs.js';
 import { GENESIS, append, hashOf, read } from './ledger.js';
 import { IncidentStore, type Command } from './store.js';
 
+interface DroneHost {
+  addDrone(b: { latitude: number; longitude: number; hover: boolean }): Promise<{ drone: { id: string } }>;
+  removeDrone(id: string): Promise<unknown>;
+}
+
 export const bearer = (req: Request): Session | null => readToken((req.get('authorization') ?? '').replace(/^Bearer /, ''));
 
-export function incidentApi(io: Server, dataDir: string, delayMs: () => number = () => 0) {
+export function incidentApi(io: Server, dataDir: string, delayMs: () => number = () => 0, sim?: DroneHost) {
+  const siteDrone = new Map<string, string>(); // incident id -> hovering drone id
   const store = new IncidentStore(dataDir);
   const sessionsFile = join(dataDir, 'sessions.jsonl');
   const online = new Map<string, number>(); // participant id -> open sockets
@@ -33,6 +39,15 @@ export function incidentApi(io: Server, dataDir: string, delayMs: () => number =
     for (const p of Object.values(state.participants)) {
       if (!p.present && !(ev.type === 'participant.left' && p.id === ev.actor)) continue;
       if (bug('B8') || canSee(ev, p.id)) ns.to(`p:${p.id}`).emit('incident:event', ev);
+    }
+    if (ev.type === 'incident.started' && sim) {
+      const at = (ev.payload as { location?: { lat: number; lon: number } }).location;
+      if (at) void sim.addDrone({ latitude: at.lat, longitude: at.lon, hover: true }).then((r) => siteDrone.set(ev.incidentId, r.drone.id)).catch(() => undefined);
+    }
+    if (ev.type === 'incident.ended' && sim) {
+      const d = siteDrone.get(ev.incidentId);
+      if (d) void sim.removeDrone(d).catch(() => undefined);
+      siteDrone.delete(ev.incidentId);
     }
     if (ev.type.startsWith('participant.') || ev.type.startsWith('incident.')) ns.to('signed-in').emit('incidents:changed', {});
   };
