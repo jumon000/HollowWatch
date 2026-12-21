@@ -1,0 +1,37 @@
+{
+  "runId": "20261221-905102-1",
+  "verdict": "FAILURES",
+  "durationS": 66,
+  "product": "https://hollowwatch.onrender.com",
+  "results": [
+    {
+      "id": "S00",
+      "title": "The dashboard appears after login",
+      "level": 1,
+      "category": "smoke",
+      "evidence": [],
+      "outcome": "pass",
+      "detail": "",
+      "ms": 1694
+    },
+    {
+      "id": "S19",
+      "title": "Actor spoofing is rejected and a non-participant cannot post",
+      "level": 3,
+      "category": "security",
+      "evidence": [
+        "S19-ola.png",
+        "S19-ola.json",
+        "S19-ana.png",
+        "S19-ana.json",
+        "S19-ben.png",
+        "S19-ben.json",
+        "S19-cal.png",
+        "S19-cal.json"
+      ],
+      "outcome": "fail",
+      "detail": "a message was attributed to Ben (at: spoofActor {\"as\":\"ana\",\"victim\":\"ben\"})",
+      "ms": 59981
+    }
+  ]
+}
