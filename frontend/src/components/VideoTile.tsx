@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import { bug, config } from '../config';
+import { videoInfo } from '../probe';
 import { useTelemetryStore } from '../store/telemetry.store';
 import { TESTIDS } from '../testids';
+import { playHls } from './hls';
 import { playWhep, type WhepState } from './whep';
+
+const FROZEN_MS = 2500;
 
 export function VideoTile() {
   const selected = useTelemetryStore((s) => s.selectedDeviceId);
@@ -11,35 +16,55 @@ export function VideoTile() {
   const video = useTelemetryStore((s) => (droneId ? s.data[droneId]?.video : undefined));
   const videoRef = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<WhepState>('connecting');
+  const [moving, setMoving] = useState(true);
 
   const enabled = video?.enabled === true && !!video.url;
+  // B5: the player is never restarted when the selection changes, so the previous drone's picture stays up.
+  const firstUrl = useRef<string | null>(null);
+  if (enabled && !firstUrl.current) firstUrl.current = video!.url;
+  const url = enabled ? (bug('B5') ? firstUrl.current : video!.url) : null;
 
   useEffect(() => {
     const el = videoRef.current;
-    if (!enabled || !el || !video?.url) return;
-    return playWhep(video.url, el, setState);
-  }, [enabled, video?.url]);
+    if (!url || !el) return;
+    setState('connecting');
+    return config.videoTransport === 'hls' ? playHls(url, el, setState) : playWhep(url, el, setState);
+  }, [url]);
 
-  const label = !enabled ? 'off' : state === 'playing' ? 'live' : state;
+  // "Live" is a claim about pictures moving, not about a connection being open.
+  useEffect(() => {
+    let last = -1;
+    let at = Date.now();
+    setMoving(true);
+    const timer = setInterval(() => {
+      const el = videoRef.current;
+      // Count decoded frames: a WebRTC element's clock keeps running over a frozen picture.
+      const t = el?.getVideoPlaybackQuality?.().totalVideoFrames ?? el?.currentTime ?? 0;
+      if (t !== last) {
+        last = t;
+        at = Date.now();
+      }
+      setMoving(Date.now() - at < FROZEN_MS);
+    }, 500);
+    return () => clearInterval(timer);
+  }, [url]);
+
+  const playing = bug('B6') ? 'live' : moving ? 'live' : 'frozen';
+  const label = !enabled ? 'off' : bug('B6') ? 'live' : state === 'playing' ? playing : state;
+  videoInfo.droneId = droneId ?? null;
+  videoInfo.label = label;
+  videoInfo.element = videoRef.current;
 
   return (
     <div className="video-tile">
       <div className="video-header">
         <span>FPV {device?.name ? `· ${device.name}` : ''}</span>
-        <span className={`muted video-state video-state-${label}`} data-testid={TESTIDS.videoState}>
+        <span className={`video-state video-state-${label}`} data-testid={TESTIDS.videoState}>
           {label}
         </span>
       </div>
       {enabled ? (
-        <video
-          data-testid={TESTIDS.videoPlayer}
-          data-state={state}
-          ref={videoRef}
-          autoPlay
-          muted
-          playsInline
-          className="video-player"
-        />
+        <video data-testid={TESTIDS.videoPlayer} data-state={state} ref={videoRef} autoPlay muted playsInline className="video-player" />
       ) : (
         <div className="video-placeholder" data-testid={TESTIDS.videoPlayer} data-state="off">
           Video off

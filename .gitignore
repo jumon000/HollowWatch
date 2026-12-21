@@ -3,3 +3,15 @@ dist
 .env
 *.log
 .DS_Store
+*.local
+data/
+e2e/reports/
+e2e/calibration.json
+# confidential brief / requirements: never committed
+docs/product-requirements.md
+docs/BUILD_CONTEXT.md
+*Assignment*.pdf
+
+auto.crt
+auto.key
+*.pem

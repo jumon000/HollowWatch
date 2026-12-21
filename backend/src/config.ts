@@ -16,4 +16,14 @@ export const config = {
     .map((s) => s.trim())
     .filter(Boolean),
   videoAutostart: (env.VIDEO_AUTOSTART ?? 'true') === 'true',
+  dataDir: env.DATA_DIR || undefined,
+  staticDir: env.STATIC_DIR || undefined,
+  videoTransport: (env.VIDEO_TRANSPORT === 'hls' ? 'hls' : 'whep') as 'hls' | 'whep',
+  protectControl: env.PROTECT_CONTROL === 'true',
+  appConfig: {
+    mapTiles: env.MAP_TILES || 'google',
+    mapTerrain: env.MAP_TERRAIN || 'flat',
+    testProbe: env.TEST_PROBE === '1',
+    ionToken: env.CESIUM_ION_TOKEN || '',
+  },
 };

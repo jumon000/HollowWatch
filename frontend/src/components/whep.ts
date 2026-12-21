@@ -1,3 +1,5 @@
+import { activePc } from '../probe';
+
 export type WhepState = 'connecting' | 'playing' | 'reconnecting';
 
 const RETRY_MS = 1500;
@@ -62,6 +64,7 @@ export function playWhep(url: string, video: HTMLVideoElement, onState: (s: Whep
     if (stallTimer) clearInterval(stallTimer);
     stallTimer = null;
     pc?.close();
+    if (activePc.current === pc) activePc.current = null;
     pc = null;
   };
 
@@ -102,6 +105,7 @@ export function playWhep(url: string, video: HTMLVideoElement, onState: (s: Whep
         return;
       }
       pc = next;
+      activePc.current = next;
       pc.onconnectionstatechange = () => {
         if (pc && ['failed', 'disconnected', 'closed'].includes(pc.connectionState)) scheduleRetry();
       };

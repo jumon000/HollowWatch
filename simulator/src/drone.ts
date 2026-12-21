@@ -170,7 +170,9 @@ export class Drone {
   }
 
   heartbeat(now = Date.now()): HeartbeatPayload {
-    return { connected: true, system_time: now, device_heartbeat_timestamp: now };
+    const away = distanceM(this.home, { latitude: this.latitude, longitude: this.longitude });
+    const extra = { link_quality: Math.max(0, Math.round(100 - away / 50)) };
+    return { connected: true, system_time: now, device_heartbeat_timestamp: now, ...extra };
   }
 
   globalPosition(now = Date.now()): GlobalPositionPayload {

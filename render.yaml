@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: hollowwatch
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.render
+    healthCheckPath: /api/health
+    envVars:
+      - key: ADMIN_CODE
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: SIM_DRONES
+        value: "2"
+      - key: MAP_TILES
+        value: google
+      - key: MAP_TERRAIN
+        value: flat

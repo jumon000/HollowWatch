@@ -1,0 +1,24 @@
+# One container for hosts that give a single HTTP port (Render): backend + built frontend,
+# simulator, and MediaMTX serving HLS. See scripts/serve.mjs.
+FROM bluenviron/mediamtx:1.22.1 AS mediamtx
+
+FROM node:20-alpine
+RUN apk add --no-cache ffmpeg
+COPY --from=mediamtx /mediamtx /usr/local/bin/mediamtx
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY protocol/package.json protocol/
+COPY backend/package.json backend/
+COPY simulator/package.json simulator/
+COPY frontend/package.json frontend/
+COPY e2e/package.json e2e/
+RUN npm ci --no-audit --no-fund --workspace protocol --workspace backend --workspace simulator --workspace frontend
+COPY protocol protocol
+COPY backend backend
+COPY simulator simulator
+COPY frontend frontend
+COPY video video
+COPY scripts scripts
+RUN npm run build -w frontend
+ENV MEDIAMTX_BIN=/usr/local/bin/mediamtx VIDEO_TRANSPORT=hls PROTECT_CONTROL=true
+CMD ["node", "scripts/serve.mjs"]

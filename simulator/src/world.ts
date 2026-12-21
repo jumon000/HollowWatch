@@ -30,6 +30,7 @@ export class World {
   private readonly opts: WorldOptions;
 
   private nextIndex = 0;
+  private traceSeq = new Map<string, number>();
   private devicesDirty = true;
 
   constructor(opts: WorldOptions) {
@@ -146,6 +147,13 @@ export class World {
         out.push({ topic: t(drone.id, 'flight_status'), payload: drone.flightStatus() });
       }
       for (const alert of drone.drainAlerts()) out.push({ topic: t(drone.id, 'alerts'), payload: alert });
+    }
+
+    // Truth stamp on every drone payload: lets the app and the tests tell an old or reordered sample from a new one.
+    for (const m of out) {
+      const seq = (this.traceSeq.get(m.topic) ?? 0) + 1;
+      this.traceSeq.set(m.topic, seq);
+      m.payload = { ...(m.payload as object), _trace: { seq, simTs: now } };
     }
 
     for (const dock of this.docks.values()) {

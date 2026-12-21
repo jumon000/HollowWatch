@@ -17,6 +17,48 @@ export const TESTIDS = {
   videoPlayer: 'video-player',
   videoState: 'video-state',
   alertToast: 'alert-toast',
+  loginName: 'login-name',
+  loginRoleUser: 'login-role-user',
+  loginRoleAdmin: 'login-role-admin',
+  loginAdminCode: 'login-admin-code',
+  loginSubmit: 'login-submit',
+  loginError: 'login-error',
+  meBadge: 'me-badge',
+  logout: 'logout',
+  themeToggle: 'theme-toggle',
+  tabLive: 'tab-live',
+  tabReview: 'tab-review',
+  incidentNew: 'incident-new',
+  incidentFormTitle: 'incident-form-title',
+  incidentFormLocMap: 'incident-form-loc-map',
+  incidentFormLocDrone: 'incident-form-loc-drone',
+  incidentCreate: 'incident-create',
+  geoStatus: 'geo-status',
+  markToggle: 'mark-toggle',
+  incidentLeave: 'incident-leave',
+  incidentEnd: 'incident-end',
+  msgThread: 'msg-thread',
+  msgInput: 'msg-input',
+  msgRecipients: 'msg-recipients',
+  msgSend: 'msg-send',
+  droneCard: 'drone-card',
+  droneCardClose: 'drone-card-close',
+  extraFields: 'extra-fields',
+  ledgerStatus: 'ledger-status',
+  hollowOpen: 'hollow-open',
+  hollowPanel: 'hollow-panel',
+  hollowInput: 'hollow-input',
+  hollowSend: 'hollow-send',
+  hollowStatus: 'hollow-status',
+  splash: 'splash',
+  splashSkip: 'splash-skip',
 } as const;
 
 export const deviceRowTestId = (id: string) => `device-row-${id}`;
+export const incidentRowTestId = (id: string) => `incident-row-${id}`;
+export const incidentJoinTestId = (id: string) => `incident-join-${id}`;
+export const participantRowTestId = (id: string) => `participant-row-${id}`;
+export const freshnessTestId = (attr: string) => `freshness-${attr}`;
+export const reviewIncidentTestId = (id: string) => `review-incident-${id}`;
+export const reviewEventTestId = (seq: number) => `review-event-${seq}`;
+export const hollowMsgTestId = (n: number) => `hollow-msg-${n}`;

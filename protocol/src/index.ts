@@ -217,3 +217,11 @@ export interface ActiveFault {
   until: number | null;
   value?: number;
 }
+
+/** Truth stamp added by the simulator to drone payloads. `seq` grows per device+attribute; `simTs` is the tick's wall-clock ms. */
+export interface Trace {
+  seq: number;
+  simTs: number;
+}
+
+export * from './incidents.js';

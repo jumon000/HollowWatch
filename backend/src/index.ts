@@ -10,6 +10,11 @@ const { httpServer, sim, video } = createApp({
   videoRtspInternal: config.videoRtspInternal,
   videoWhepPublicUrl: config.videoWhepPublicUrl,
   videoSampleFiles: config.videoSampleFiles,
+  dataDir: config.dataDir,
+  staticDir: config.staticDir,
+  videoTransport: config.videoTransport,
+  protectControl: config.protectControl,
+  appConfig: config.appConfig,
 });
 
 httpServer.listen(config.port, () => {

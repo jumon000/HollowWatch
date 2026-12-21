@@ -1,0 +1,23 @@
+{
+  "name": "@cockpit/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "smoke": "tsx src/runner.ts --smoke",
+    "full": "tsx src/runner.ts",
+    "calibrate": "tsx src/calibrate.ts",
+    "screenshots": "tsx src/screenshots.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cockpit/protocol": "*",
+    "playwright": "^1.50.0",
+    "socket.io-client": "^4.8.1",
+    "tsx": "^4.19.0",
+    "yaml": "^2.6.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}

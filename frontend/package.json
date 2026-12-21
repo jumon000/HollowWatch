@@ -12,7 +12,10 @@
   },
   "dependencies": {
     "@cockpit/protocol": "*",
+    "@fontsource/hanken-grotesk": "^5.3.1",
+    "@fontsource/martian-mono": "^5.3.1",
     "cesium": "^1.122.0",
+    "hls.js": "^1.7.5",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.26.0",

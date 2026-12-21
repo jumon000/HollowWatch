@@ -9,6 +9,7 @@ export interface VideoOptions {
   sampleFiles: string[];
   orgId: string;
   publish: (msg: PublishMessage) => void;
+  transport?: 'whep' | 'hls';
 }
 
 export type VideoMode = 'normal' | 'stutter' | 'degrade';
@@ -26,6 +27,7 @@ export class VideoController {
   }
 
   publicUrl(deviceId: string): string {
+    if (this.opts.transport === 'hls') return `/hls/${this.pathName(deviceId)}/index.m3u8`;
     return `${this.opts.whepPublicUrl}/${this.pathName(deviceId)}/whep`;
   }
 
@@ -49,8 +51,8 @@ export class VideoController {
   }
 
   private ffmpegCommand(deviceId: string, mode: VideoMode): string {
-    const input = `ffmpeg -re -stream_loop -1 -i ${this.sampleFile(deviceId)} -an`;
-    const out = '-f rtsp rtsp://localhost:$RTSP_PORT/$MTX_PATH';
+    const input = `${process.env.FFMPEG_PATH || 'ffmpeg'} -re -stream_loop -1 -i ${this.sampleFile(deviceId)} -an`;
+    const out = '-f rtsp -rtsp_transport tcp rtsp://127.0.0.1:$RTSP_PORT/$MTX_PATH';
     switch (mode) {
       case 'stutter':
         return `${input} -vf fps=3 -c:v libx264 -preset ultrafast -tune zerolatency -g 6 -pix_fmt yuv420p ${out}`;

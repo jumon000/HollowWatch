@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { bug } from '../config';
 import type {
   AlertPayload,
   AttitudePayload,
@@ -20,6 +21,8 @@ export interface DeviceData {
   flight_status?: FlightStatusPayload;
   video?: VideoPayload;
   dock?: DockPayload;
+  /** Browser time each attribute last arrived. Only bug B3 uses it to judge freshness. */
+  receivedAt?: Record<string, number>;
 }
 
 export interface RigAlert extends AlertPayload {
@@ -83,7 +86,13 @@ export const useTelemetryStore = create<TelemetryState>((set, get) => ({
       return;
     }
     set((s) => {
-      const next: DeviceData = { ...(s.data[deviceId] ?? {}), [attribute]: payload };
+      const prev = s.data[deviceId] ?? {};
+      // A late, reordered sample must not roll the display back (B4 removes this guard).
+      // A restarted simulator begins again at seq 1 but with a newer time, so it is accepted.
+      const was = (prev as any)[attribute]?._trace;
+      const is = (payload as any)?._trace;
+      if (!bug('B4') && was && is && is.seq <= was.seq && is.simTs <= was.simTs) return s;
+      const next: DeviceData = { ...prev, [attribute]: payload, receivedAt: { ...prev.receivedAt, [attribute]: Date.now() } };
       const patch: Partial<TelemetryState> = { data: { ...s.data, [deviceId]: next } };
       if (attribute === 'global_position') {
         const p = (payload as GlobalPositionPayload).position;

@@ -1,0 +1,78 @@
+# Level 1: does the journey work?
+- id: S01
+  title: Start, join, mark, message, end and review an incident
+  level: 1
+  category: journey
+  smoke: true
+  steps:
+    - login: { as: admin, role: admin }
+    - login: { as: ana }
+    - create: { as: admin }
+    - join: { as: ana }
+    - mark: { as: ana }
+    - say: { as: ana, text: north gate is open }
+    - say: { as: admin, text: copy that }
+    - consistent: { users: [admin, ana] }
+    - end: { as: admin }
+    - openReview: { as: admin }
+    - reviewMatches: { as: admin }
+    - ledger: { as: admin, ok: true }
+    - noPageErrors
+- id: S02
+  title: Double-clicking Join adds the person once
+  level: 1
+  category: idempotency
+  smoke: true
+  steps:
+    - login: { as: admin, role: admin }
+    - login: { as: ana }
+    - create: { as: admin }
+    - fault: { kind: socket-delay, value: 800 }
+    - join: { as: ana, double: true }
+    - clear
+    - count: { as: admin, named: ana, is: 1 }
+- id: S03
+  title: Nothing looks sent before the server confirms
+  level: 1
+  category: honesty
+  smoke: true
+  steps:
+    - login: { as: ana }
+    - create: { as: ana }
+    - fault: { kind: socket-delay, value: 3000 }
+    - say: { as: ana, text: waiting on the server }
+    - noEarlySuccess: { as: ana, text: waiting on the server }
+    - clear
+- id: S04
+  title: An incident can be created with the keyboard alone
+  level: 1
+  category: accessibility
+  steps:
+    - login: { as: ana }
+    - wait: { ms: 1500 }
+    - keyboard: { as: ana }
+- id: S22
+  title: Login errors are shown and a second tab is not silently signed in
+  level: 1
+  category: session
+  smoke: true
+  steps:
+    - loginRefused: { as: mallory }
+    - login: { as: ana }
+    - secondTab: { as: ana }
+- id: S23
+  title: Both themes at three screen widths stay usable
+  level: 1
+  category: accessibility
+  steps:
+    - login: { as: ana }
+    - create: { as: ana }
+    - layout: { as: ana }
+    - noPageErrors
+- id: S26
+  title: The intro plays once and can be skipped
+  level: 1
+  category: journey
+  smoke: true
+  steps:
+    - splash: { as: ana }

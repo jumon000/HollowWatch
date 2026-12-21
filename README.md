@@ -1,196 +1,81 @@
-# FlytBase Cockpit
+# Hollow Watch
 
-A small drone cockpit that runs on your laptop with one command. It has a live
-map with docks and drones, a telemetry panel, a video feed, and a simulator that
-produces all of the data. You build your feature on top of it.
+Live incident response on a drone map: people join an incident, share where they are, mark places, message each other, and review the record afterwards. A second half of the project tests all of it the way a user would experience it, and catches injected bugs.
 
-Everything runs in Docker. You do not need Node, npm or any account or API key.
+![Live view](docs/screenshots/drone.png)
 
-Two pages:
+## What we built
 
-| URL | Page | Use it for |
-|---|---|---|
-| http://localhost:4010 | **Cockpit** | The app you extend. Map, telemetry, video. |
-| http://localhost:4000/dashboard | **Control panel** | Add drones, take off, land, video on/off. Faults are tucked away at the bottom. |
-
-This page gets you running and through your first change. The control API,
-fault injection and socket protocol are in [docs/reference.md](docs/reference.md).
-If you are an AI coding agent, also read [AGENTS.md](AGENTS.md).
-
----
-
-## 1. Prerequisites
-
-You need four things on the machine. Nothing else.
-
-| Need | Details |
+| Part | What it does |
 |---|---|
-| **Docker** | macOS: Docker Desktop. Windows: Docker Desktop with the WSL2 backend enabled. Linux: Docker Engine plus the `docker compose` plugin, and your user in the `docker` group (or prefix commands with `sudo`). Start Docker before the next step. |
-| **Git** | To clone the repo. |
-| **Internet** | For the first image build and for map tiles. Everything else runs locally. |
-| **Free ports** | 4000, 4010, 8554, 8889 and 8189 (udp and tcp). |
+| Incidents | start, join, leave, end; participant locations; map markers; messages to all or selected people; late join |
+| Honest display | every drone value labelled live / delayed / stale; video labelled live only while frames move |
+| Review | full timeline, actor and event filters, replay scrubber, tamper-evident record (VERIFIED / BROKEN) |
+| Hollow | read-only assistant that only knows what the person asking may see |
+| Test system | 26 YAML scenarios, real browsers, independent reference client, HTML report |
+| Bug injection | 13 switchable bugs, blind pick with a hash commitment |
 
-Not needed: Node, npm, accounts, API keys.
+## Architecture
 
-Check Docker is ready:
-
-```bash
-docker compose version
+```mermaid
+flowchart LR
+  SIM[Simulator<br/>seeded, stamps every sample] -->|telemetry| BE[Backend<br/>sessions, incidents, ledger]
+  BE <-->|socket.io + REST| UI[React + Cesium UI]
+  SIM --- MTX[MediaMTX + ffmpeg] -->|WebRTC locally, HLS when hosted| UI
+  BE --> LOG[(append-only JSONL<br/>hash chain)]
+  E2E[Test harness] -->|drives browsers| UI
+  E2E -->|ghost client, record, faults| BE
 ```
 
-## 2. Run it
+- The server gives every event its order. A client retries with the same event id, so duplicates are dropped.
+- One pure `reduce()` in `protocol/` builds the state for the backend, the UI and the test reference model.
+- Identity and role come only from a signed token.
 
-```bash
-git clone https://github.com/FlytBaseAILabs/flytbase-ahc-swe-qa-hackathon.git
-cd flytbase-ahc-swe-qa-hackathon
-docker compose watch
-```
+**Stack:** TypeScript, React 18, Vite, Cesium, Zustand, Express, socket.io, MediaMTX, ffmpeg, Playwright, Gemini.
 
-The first run builds the images and takes a few minutes. When the log says
-`Watch enabled`, open http://localhost:4010. Leave that terminal running: it
-also syncs your code edits into the containers (section 5). Stop with `Ctrl+C`.
-
-Have Node 20 and prefer running without Docker? See [Running without Docker](#running-without-docker).
-
-## 3. Check it works
-
-You should see all three of these within about 30 seconds:
-
-1. The badge in the top bar says **socket connected**.
-2. Four drones (**Drone 1** to **Drone 4**), each with its dock, are in the device list and on the map. Select one; battery,
-   altitude and speed in the telemetry panel have numbers, not dashes.
-3. The video tile plays a looping aerial clip and its label says **live**. Each
-   drone plays a different clip, so switching drones changes the footage.
-
-Now open the control panel at http://localhost:4000/dashboard in a second tab and press
-**Take off** on Drone 1. In the cockpit the status pill goes
-`taking_off` → `in_flight`, the drone climbs to 30 m and flies at 10 m/s in a
-straight line, drawing a track on the map. Press **Land** to bring it down
-where it is.
-
-If any step fails, see [Troubleshooting](#7-troubleshooting).
-
-## 4. Your first change
-
-Keep `docker compose watch` running and the cockpit open. Three steps, each
-smaller than the last one looks.
-
-**Step 1: change a label (30 seconds).** Open
-`frontend/src/pages/CockpitPage.tsx` and change the text `FlytBase Cockpit` in
-the header to anything. Save. The browser tab updates without a reload.
-
-**Step 2: show a value that already arrives (2 minutes).** The battery payload
-carries a `temperature` that the panel does not show. Open
-`frontend/src/components/TelemetryPanel.tsx`, find the `rows` array and add:
-
-```ts
-{ label: 'Battery temp', value: fmt(drone?.battery?.temperature, '°C', 0), testid: 'telemetry-battery-temp' },
-```
-
-Save. A new row shows `30 °C`. Everything the simulator sends is already in
-the store as `data[deviceId][attribute]`; a panel just reads it.
-
-**Step 3: add a value end to end (5 minutes).** Add a link-quality percentage
-to the heartbeat. Three files, one line each:
-
-1. `protocol/src/index.ts`, in `HeartbeatPayload` (optional, because docks send heartbeats too):
-   ```ts
-   link_quality?: number;
-   ```
-2. `simulator/src/drone.ts`, replace the `return` line inside `heartbeat()`:
-   ```ts
-   const away = distanceM(this.home, { latitude: this.latitude, longitude: this.longitude });
-   return { connected: true, system_time: now, device_heartbeat_timestamp: now, link_quality: Math.max(0, Math.round(100 - away / 50)) };
-   ```
-3. `frontend/src/components/TelemetryPanel.tsx`, in `rows`:
-   ```ts
-   { label: 'Link', value: fmt(drone?.heartbeat?.link_quality, '%', 0), testid: 'telemetry-link' },
-   ```
-
-Save all three. The simulator and backend containers restart (a second or
-two), the panel shows `Link 100 %`, and it drops as the drone flies away from
-its dock. That is the whole pattern: type it in `protocol`, produce it in
-`simulator`, read it in `frontend`. Commands, faults and new panels follow the
-same three-file shape; see [Where to add things](docs/reference.md#where-to-add-things).
-
-## 5. Editing code
-
-Save the file. That is all.
-
-| You change | What happens |
-|---|---|
-| `frontend/src/**` | Browser updates in place, no reload |
-| `backend/src/**` | Backend container restarts, 1 to 2 s |
-| `simulator/src/**` | Simulator container restarts, 1 to 2 s |
-| `protocol/src/**` | All three above |
-| a `package.json` | That image is rebuilt, about a minute |
-
-Useful commands:
-
-```bash
-docker compose logs -f backend               # logs of one service
-docker compose up --build                    # run without file syncing
-docker compose -f docker-compose.yml up --build   # production-style images (static frontend behind nginx)
-docker compose down                          # stop everything
-```
-
-## 6. What is in the repo
-
-```
-flytbase-ahc-swe-qa-hackathon/
-├── frontend/       Cockpit UI. React 18 + Vite + Cesium. Served by nginx on :4010.
-├── backend/        Express + socket.io on :4000. Fans telemetry out to browsers,
-│                   exposes the control API, serves the control panel.
-├── simulator/      Drone and dock state machines. Publishes telemetry to the backend.
-├── video/          MediaMTX. Streams one of four bundled clips per drone over WebRTC (WHEP) on :8889.
-├── protocol/       TypeScript types shared by all of the above: topics, payloads, commands.
-├── docs/reference.md  Control API, faults, socket protocol, where to add things.
-├── docker-compose.yml
-└── .env.example    Every setting, with its default.
-```
-
-How data flows:
-
-```
- Browser :4010            Backend :4000                    Simulator (internal :4100)
-┌──────────────┐ socket.io ┌──────────────┐ socket.io /sim ┌──────────────────┐
-│ Cockpit      │◄─────────►│ Express +    │◄──────────────│ N docks + drones │
-│ React+Cesium │           │ socket.io    │  HTTP control  │ takeoff / land   │
-└──────────────┘           │ + dashboard  │───────────────►│ fixed heading    │
-       │ WebRTC (WHEP)     └──────┬───────┘                └──────────────────┘
-       ▼                          │ MediaMTX API
-┌──────────────┐                  ▼
-│ Video :8889  │◄─────── one looping clip stream per drone (ffmpeg inside MediaMTX)
-└──────────────┘
-```
-
-Each folder has its own README with more detail.
-
-## 7. Troubleshooting
-
-| Symptom | Cause and fix |
-|---|---|
-| Map is black or blank | Tiles need internet. Try `MAP_TILES=osm` in `.env`. |
-| Video tile says `off` | `docker compose logs video backend`. Start it from the control panel. |
-| Video stays black on Windows | Docker Desktop needs WSL2. Ports 8889 and 8189 (udp and tcp) must be free. |
-| Windows: `frontend` restarts with `99-cockpit-config.sh: not found` | The clone has CRLF line endings. Pull the latest `main` (it ships `.gitattributes` and a Dockerfile fix) and run `docker compose build --no-cache frontend`. |
-| Badge says `socket disconnected` | Backend not up yet. `curl localhost:4000/api/health`. |
-| Port 4010 or 4000 already in use | Change `ports:` in `docker-compose.yml` and `API_URL` in `.env`. |
-| Changes not showing up | Use `docker compose watch`, not `up`. Or rebuild that service: `docker compose up --build -d frontend`. |
-| Everything is weird | `docker compose down && docker compose up --build`. Nothing persists between restarts. |
-
-## Running without Docker
-
-If you already have Node 20, the backend, simulator and frontend can run with
-npm. Only the video server stays in Docker.
+## Run it
 
 ```bash
 npm install
-docker compose up -d video
-npm run dev
+cp .env.example .env        # set ADMIN_CODE; GEMINI_API_KEY is optional
+npm run build
+npm run serve               # http://localhost:4000
 ```
 
-`npm run dev` starts all three with colour-coded logs. The cockpit is then on
-http://localhost:5173 and the control panel on http://localhost:4000/dashboard.
-Hot reload works the same way. If the video tile says `off`, the video
-container is not running.
+Video without Docker needs `MEDIAMTX_BIN` and `FFMPEG_PATH` in `.env`. The original Docker workflow is in [docs/starter-README.md](docs/starter-README.md).
+
+## Test it
+
+```bash
+npm test && npm run typecheck   # unit tests
+npm run e2e:smoke               # 11 scenarios
+npm run e2e:full                # 26 scenarios, report in e2e/reports/
+node scripts/bugs.mjs pick      # hide a bug, run the suite, then: reveal
+```
+
+Verdicts: **HEALTHY**, **FAILURES** (the product broke an expectation) or **INCONCLUSIVE** (the run could not judge).
+
+## Results
+
+| Measure | Result (local, Windows 11 laptop, 20 Dec 2026) |
+|---|---|
+| Scenarios on the clean build | 26 of 26 pass (`npm run e2e:full`) |
+| Injected bugs caught, one at a time | 13 of 13, each by its targeted scenario |
+| False alarms in the scenarios re-run with no bug | none |
+
+Which scenario catches which bug: [docs/bugs.md](docs/bugs.md). How the harness decides what is correct: [docs/design.md](docs/design.md).
+
+## Screens
+
+| | |
+|---|---|
+| ![Live](docs/screenshots/live.png) **Live.** Map, participants, markers, messages. | ![Drone](docs/screenshots/drone.png) **Drone card.** Freshness per value, extra fields, video. |
+| ![Review](docs/screenshots/review.png) **Review.** Verified timeline and replay. | ![Hollow](docs/screenshots/hollow.png) **Hollow.** Answers from the current situation. |
+
+## Limits
+
+- The product requirements document could not be opened, so choices it would decide are marked `PRD-TODO` ([docs/open-questions.md](docs/open-questions.md)).
+- No passwords or SSO; anyone with the link can sign in as a user.
+- The hosted free instance sleeps when idle and forgets incidents on restart.
+- The hash chain shows that a record was edited; it does not prove who wrote it.
+- The injected bugs and the scenarios were written by the same author, so 13/13 shows the checks work, not how they would do on unknown bugs.

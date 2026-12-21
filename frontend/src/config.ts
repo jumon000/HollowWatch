@@ -3,7 +3,7 @@ export type MapTerrain = 'world' | 'flat';
 
 declare global {
   interface Window {
-    __config?: { apiUrl?: string; whepUrl?: string; orgId?: string; mapTiles?: string; mapTerrain?: string; ionToken?: string };
+    __config?: { apiUrl?: string; whepUrl?: string; orgId?: string; mapTiles?: string; mapTerrain?: string; ionToken?: string; videoTransport?: string; bugs?: string[]; testProbe?: boolean };
   }
 }
 
@@ -26,4 +26,9 @@ export const config = {
   mapTerrain: asMapTerrain(w.mapTerrain ?? import.meta.env.VITE_MAP_TERRAIN),
   /** Optional Cesium ion token; empty uses the token bundled with CesiumJS. */
   ionToken: w.ionToken ?? import.meta.env.VITE_CESIUM_ION_TOKEN ?? '',
+  videoTransport: w.videoTransport === 'hls' ? ('hls' as const) : ('whep' as const),
+  testProbe: w.testProbe === true || import.meta.env.VITE_TEST_PROBE === '1',
 };
+
+/** Injected bugs for the blind test run (docs/bugs.md). Default: none. */
+export const bug = (id: string): boolean => (w.bugs ?? []).includes(id);

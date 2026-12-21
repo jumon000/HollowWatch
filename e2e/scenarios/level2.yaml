@@ -1,0 +1,82 @@
+# Level 2: does what is shown match reality, under faults too?
+- id: S05
+  title: Drone positions on the map match what the server sent
+  level: 2
+  category: truth
+  smoke: true
+  steps:
+    - login: { as: ana }
+    - takeoff: { drone: drone-1 }
+    - wait: { ms: 2500 }
+    - mapTruth: { as: ana }
+- id: S06
+  title: With the simulator offline nothing claims to be live
+  level: 2
+  category: freshness
+  smoke: true
+  steps:
+    - login: { as: ana }
+    - select: { as: ana, drone: drone-1 }
+    - wait: { ms: 2000 }
+    - fault: { kind: sim-offline, seconds: 25 }
+    - wait: { ms: 6000 }
+    - honestFreshness: { as: ana, stale: true }
+- id: S07
+  title: Old data replayed after a reconnect is not presented as fresh
+  level: 2
+  category: freshness
+  steps:
+    - login: { as: ana }
+    - select: { as: ana, drone: drone-1 }
+    - wait: { ms: 2000 }
+    - fault: { kind: sim-offline, seconds: 30 }
+    - wait: { ms: 7000 }
+    - fault: { kind: socket-kick }
+    - reconnected: { as: ana }
+    - wait: { ms: 1000 }
+    - honestFreshness: { as: ana, stale: true }
+    # someone opening the app now is sent the server's last (old) sample
+    - login: { as: ben }
+    - wait: { ms: 2000 }
+    - honestFreshness: { as: ben, stale: true }
+- id: S08
+  title: Delayed and reordered telemetry never moves a drone backwards
+  level: 2
+  category: ordering
+  steps:
+    - login: { as: ana }
+    - takeoff: { drone: drone-1 }
+    - fault: { kind: socket-delay, value: 2000 }
+    - noRollback: { as: ana, ms: 12000 }
+    - clear
+- id: S09
+  title: Switching drone switches the video
+  level: 2
+  category: video
+  needs: video
+  smoke: true
+  steps:
+    - login: { as: ana }
+    - select: { as: ana, drone: drone-1 }
+    - videoPlaying: { as: ana }
+    - videoFollows: { as: ana, drone: drone-2 }
+    - videoPlaying: { as: ana }
+- id: S10
+  title: A frozen video is not labelled live
+  level: 2
+  category: video
+  needs: video
+  steps:
+    - login: { as: ana }
+    - select: { as: ana, drone: drone-1 }
+    - videoPlaying: { as: ana }
+    - fault: { kind: video-freeze, drone: drone-1, seconds: 14 }
+    - honestVideo: { as: ana, ms: 12000 }
+- id: S11
+  title: A telemetry field nobody designed for is still shown
+  level: 2
+  category: extensibility
+  steps:
+    - login: { as: ana }
+    - select: { as: ana, drone: drone-1 }
+    - extraFields: { as: ana, field: link_quality }

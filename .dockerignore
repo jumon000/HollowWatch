@@ -3,3 +3,8 @@
 .git
 e2e-examples
 docs
+.env
+**/node_modules
+data
+e2e/reports
+docs

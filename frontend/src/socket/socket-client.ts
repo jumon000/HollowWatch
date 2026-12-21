@@ -14,12 +14,13 @@ export class SocketClient {
   private socket: Socket | null = null;
   private handlers = new Map<string, Set<Handler>>();
   private statusListeners = new Set<(s: SocketStatus) => void>();
+  private listeners = new Map<string, Set<Handler>>();
 
-  connect(url: string, orgId: string): void {
+  connect(url: string, orgId: string, token?: string): void {
     if (this.socket) this.disconnect();
     this.setStatus('connecting');
-    const socket = io(url, {
-      auth: { 'org-id': orgId },
+    const socket = io(url || window.location.origin, {
+      auth: token ? { 'org-id': orgId, token } : { 'org-id': orgId },
       reconnection: true,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
@@ -61,6 +62,7 @@ export class SocketClient {
     socket.io.on('reconnect_failed', () => this.setStatus('disconnected'));
 
     socket.onAny((event: string, payload: unknown) => {
+      for (const h of this.listeners.get(event) ?? []) h(payload);
       const set = this.handlers.get(event);
       if (!set) return;
       for (const h of set) h(payload);
@@ -101,6 +103,23 @@ export class SocketClient {
         if (this.socket?.connected) this.socket.emit(CLIENT_EVENTS.UNSUBSCRIBE, { topic });
       }
     };
+  }
+
+  /** Server events that are not telemetry topics (no Subscribe needed). */
+  on(event: string, handler: Handler): () => void {
+    const set = this.listeners.get(event) ?? new Set<Handler>();
+    this.listeners.set(event, set.add(handler));
+    return () => {
+      set.delete(handler);
+    };
+  }
+
+  /** Emit and wait for the server's answer. Rejects when offline or silent; the caller retries with the same id. */
+  request<T>(event: string, payload: unknown, timeoutMs = 5000): Promise<T> {
+    return new Promise((resolve, reject) => {
+      if (!this.socket?.connected) return reject(new Error('offline'));
+      this.socket.timeout(timeoutMs).emit(event, payload, (err: Error | null, res: T) => (err ? reject(new Error('no answer')) : resolve(res)));
+    });
   }
 
   private setStatus(s: SocketStatus) {

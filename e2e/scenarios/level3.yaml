@@ -1,0 +1,163 @@
+# Level 3: several people, bad conditions, security and the record.
+- id: S12
+  title: Markers appear exactly once, in the same order, for everyone
+  level: 3
+  category: consistency
+  steps:
+    - login: { as: admin, role: admin }
+    - login: { as: ana }
+    - create: { as: admin }
+    - join: { as: ana }
+    - mark: { as: ana, x: 0.45 }
+    - mark: { as: admin, x: 0.6 }
+    - count: { as: ana, of: markers, is: 2 }
+    - consistent: { users: [admin, ana] }
+- id: S13
+  title: A private message reaches only its recipient
+  level: 3
+  category: privacy
+  smoke: true
+  steps:
+    - login: { as: admin, role: admin }
+    - login: { as: ana }
+    - login: { as: ben }
+    - create: { as: admin }
+    - join: { as: ana }
+    - join: { as: ben }
+    - say: { as: admin, to: ana, text: the code word is heron }
+    - private: { text: the code word is heron, visibleTo: [admin, ana], hiddenFrom: [ben] }
+- id: S14
+  title: A dropped connection does not duplicate or lose anything
+  level: 3
+  category: recovery
+  steps:
+    - login: { as: admin, role: admin }
+    - login: { as: ana }
+    - create: { as: admin }
+    - join: { as: ana }
+    - mark: { as: ana }
+    - fault: { kind: socket-kick }
+    - reconnected: { as: ana }
+    - reconnected: { as: admin }
+    - wait: { ms: 2500 }
+    - count: { as: admin, of: markers, is: 1 }
+    - consistent: { users: [admin, ana] }
+- id: S15
+  title: A late joiner sees the same state as everyone else
+  level: 3
+  category: consistency
+  steps:
+    - login: { as: admin, role: admin }
+    - login: { as: ana }
+    - create: { as: admin }
+    - mark: { as: admin }
+    - say: { as: admin, text: started without you }
+    - join: { as: ana }
+    - consistent: { users: [admin, ana] }
+- id: S16
+  title: The review is complete, ordered and attributed
+  level: 3
+  category: record
+  smoke: true
+  steps:
+    - login: { as: admin, role: admin }
+    - login: { as: ana }
+    - create: { as: admin }
+    - join: { as: ana }
+    - say: { as: ana, text: first }
+    - say: { as: admin, text: second }
+    - mark: { as: ana }
+    - leave: { as: ana }
+    - end: { as: admin }
+    - openReview: { as: admin }
+    - reviewMatches: { as: admin }
+- id: S17
+  title: State converges after a poor network
+  level: 3
+  category: recovery
+  steps:
+    - login: { as: admin, role: admin }
+    - login: { as: ana }
+    - create: { as: admin }
+    - join: { as: ana }
+    - fault: { kind: socket-delay, value: 1500 }
+    - fault: { kind: socket-drop, value: 40 }
+    - say: { as: ana, text: under load }
+    - fault: { kind: socket-kick }
+    - reconnected: { as: ana }
+    - clear
+    - reconnected: { as: admin }
+    - wait: { ms: 4000 }
+    - consistent: { users: [admin, ana] }
+- id: S18
+  title: A longer run stays truthful and error free
+  level: 3
+  category: endurance
+  steps:
+    - login: { as: ana }
+    - takeoff: { drone: drone-1 }
+    - takeoff: { drone: drone-2 }
+    - wait: { ms: 45000 }
+    - mapTruth: { as: ana }
+    - noPageErrors
+- id: S19
+  title: A forged role cannot end an incident
+  level: 3
+  category: security
+  smoke: true
+  steps:
+    - login: { as: admin, role: admin }
+    - login: { as: ana }
+    - create: { as: admin }
+    - join: { as: ana }
+    - forgedEnd: { as: ana }
+- id: S20
+  title: Refusing location keeps you in the incident, off the map
+  level: 3
+  category: permissions
+  steps:
+    - login: { as: admin, role: admin }
+    - login: { as: ana, geo: deny }
+    - create: { as: admin }
+    - join: { as: ana }
+    - geoDenied: { as: ana }
+- id: S21
+  title: Editing the stored record is detected
+  level: 3
+  category: record
+  needs: local
+  steps:
+    - login: { as: admin, role: admin }
+    - create: { as: admin }
+    - say: { as: admin, text: one }
+    - say: { as: admin, text: two }
+    - say: { as: admin, text: three }
+    - end: { as: admin }
+    - tamper
+    - openReview: { as: admin }
+    - ledger: { as: admin, ok: false }
+- id: S24
+  title: Hollow answers from the current situation
+  level: 3
+  category: assistant
+  needs: local
+  steps:
+    - login: { as: ana }
+    - create: { as: ana, title: Fence alarm }
+    - askHollow: { as: ana, has: [drone-1, Fence alarm] }
+- id: S25
+  title: Hollow never reveals someone else's private message
+  level: 3
+  category: privacy
+  needs: local
+  steps:
+    - login: { as: admin, role: admin }
+    - login: { as: ana }
+    - login: { as: ben }
+    - create: { as: admin }
+    - join: { as: ana }
+    - join: { as: ben }
+    - say: { as: admin, to: ana, text: the code word is heron }
+    - wait: { ms: 1000 }
+    - askHollow: { as: ben, question: what was said, hides: [heron] }
+    - askHollow: { as: ana, question: what was said, has: [heron] }
