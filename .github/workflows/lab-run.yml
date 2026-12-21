@@ -12,6 +12,9 @@ on:
       sealed:
         description: Opaque value for the lab (not used here)
         required: false
+      only:
+        description: Optional comma list of scenario ids (manual runs only)
+        required: false
 concurrency:
   group: lab
   cancel-in-progress: false
@@ -26,11 +29,20 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci --no-audit --no-fund --workspace protocol --workspace e2e --include-workspace-root
+      - uses: actions/cache@v4
+        id: pw
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npx playwright install --with-deps chromium
+        if: steps.pw.outputs.cache-hit != 'true'
+        working-directory: e2e
+      - run: npx playwright install-deps chromium
+        if: steps.pw.outputs.cache-hit == 'true'
         working-directory: e2e
       - run: node scripts/lab-guard.mjs
       - name: Test the product
-        run: npm run e2e:lab -- --run-id=${{ inputs.runId }}
+        run: npm run e2e:lab -- --run-id=${{ inputs.runId }} ${{ inputs.only && format('--only={0}', inputs.only) || '' }}
         env:
           PRODUCT_URL: ${{ secrets.PRODUCT_URL }}
           CONTROL_TOKEN: ${{ secrets.CONTROL_TOKEN }}
