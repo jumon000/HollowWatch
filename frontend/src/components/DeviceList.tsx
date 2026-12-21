@@ -1,6 +1,8 @@
 import type { DeviceInfo } from '@cockpit/protocol';
 import { useTelemetryStore } from '../store/telemetry.store';
 import { deviceRowTestId } from '../testids';
+import { useSession } from '../session';
+import { useIncident } from '../store/incident.store';
 
 /** One row per drone, with its dock folded in: this is what an operator thinks of as "a site". */
 export function DeviceList() {
@@ -10,7 +12,9 @@ export function DeviceList() {
   const panTo = useTelemetryStore((s) => s.panTo);
   const data = useTelemetryStore((s) => s.data);
   const docks = new Map<string, DeviceInfo>(devices.filter((d) => d.type === 'dock').map((d) => [d.id, d]));
-  const drones = devices.filter((d) => d.type === 'drone');
+  const scoped = useSession((s) => s.me?.inc);
+  const attached = useIncident((s) => s.incident?.drones ?? []);
+  const drones = devices.filter((d) => d.type === 'drone' && (!scoped || attached.includes(d.id)));
 
   return (
     <section className="panel">

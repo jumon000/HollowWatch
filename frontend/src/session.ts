@@ -4,6 +4,8 @@ export interface Me {
   sessionId: string;
   token: string;
   name: string;
+  /** set when signed in through an invite link: the one incident this session may see */
+  inc?: string;
   /** opaque feature codes from the server */
   ui: string[];
   /** server clock minus browser clock, so data age is judged by the server's time */

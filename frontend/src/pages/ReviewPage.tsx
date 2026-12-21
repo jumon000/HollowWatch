@@ -9,17 +9,29 @@ import { verifyChain, type Verdict } from '../verify';
 const CesiumMap = lazy(() => import('../components/CesiumMap').then((m) => ({ default: m.CesiumMap })));
 const when = (ts: number) => new Date(ts).toLocaleString();
 
+const pt = (v: any) => (typeof v?.lat === 'number' && typeof v?.lon === 'number' ? `${v.lat.toFixed(5)}, ${v.lon.toFixed(5)}` : 'unknown place');
+
 function describe(e: IncidentEvent, name: (id: string) => string): string {
-  const p = e.payload;
+  const p = e.payload ?? {};
   switch (e.type) {
     case 'incident.started': return `Started "${p.title}"`;
     case 'incident.ended': return 'Ended the incident';
     case 'participant.joined': return 'Joined';
     case 'participant.left': return 'Left';
-    case 'participant.located': return p.denied ? 'Declined to share location' : `Shared location ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
-    case 'marker.placed': return `Placed a marker at ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
+    case 'participant.located': return p.denied ? 'Declined to share location' : `Shared location ${pt(p)}`;
+    case 'marker.placed': return `Placed a marker at ${pt(p)}`;
     case 'marker.removed': return 'Removed a marker';
-    case 'message.sent': return e.redacted ? 'Sent a private message' : `To ${p.to === 'all' ? 'all' : (p.to as string[]).map(name).join(', ')}: ${p.text}`;
+    case 'message.sent': return e.redacted ? 'Sent a private message' : `${p.urgent ? 'URGENT ' : ''}To ${p.to === 'all' ? 'all' : (p.to as string[]).map(name).join(', ')}: ${p.text}`;
+    case 'participant.connected': return 'Connected';
+    case 'participant.disconnected': return 'Disconnected';
+    case 'incident.moved': return `Moved the incident to ${pt(p.location)}`;
+    case 'mark.drawn': return `Drew ${p.kind} "${p.label}" (${(p.points ?? []).length} points, first ${pt(p.points?.[0])})${p.supersedes ? ' — replaces an earlier shape' : ''}`;
+    case 'photo.shared': return `Shared a photo${p.ref?.place ? ` at ${pt(p.ref.place)}` : ''}${p.caption ? `: ${p.caption}` : ''}`;
+    case 'message.delivered': return 'Message delivered to them';
+    case 'message.read': return 'Read a message';
+    case 'drone.attached': return `Attached drone ${p.droneId}`;
+    case 'drone.detached': return `Detached drone ${p.droneId}`;
+    case 'sim.event': return `Simulator: ${p.text ?? p.kind ?? ''}`;
     default: return e.type;
   }
 }

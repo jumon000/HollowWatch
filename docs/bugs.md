@@ -17,3 +17,6 @@ Off by default. Enable with `BUGS=B1,B7` in `.env` or the environment, or blind 
 | B11 | Verification checks only the last entry | S21 |
 | B12 | Refusing location removes you | S20 |
 | B13 | Hollow sees other people's private messages | S25 |
+
+| B14 | Ending an incident does not revoke live access (scoped sessions stay connected and can read) | S27 (not yet written) |
+| B15 | Invite token is checked for format only, so any well-formed token opens the newest active incident | S26 (not yet written) |

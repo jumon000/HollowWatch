@@ -51,9 +51,9 @@ export function DroneCard({ onClose }: { onClose: () => void }) {
         {ATTRS.map((attr) => {
           const age = ageOf(data, attr);
           return (
-            <li key={attr} data-testid={freshnessTestId(attr)} className={`fresh-${freshnessOf(age)}`}>
+            <li key={attr} data-testid={freshnessTestId(attr)} className={`fresh-${freshnessOf(age, attr)}`}>
               <span>{attr.replace('_', ' ')}</span>
-              <span>{freshnessText(age)}</span>
+              <span>{freshnessText(age, attr)}</span>
             </li>
           );
         })}

@@ -147,7 +147,7 @@ const heightLineId = (id: string) => `hline:${id}`;
 const heightLabelId = (id: string) => `hlabel:${id}`;
 const DERIVED_PREFIXES = ['track:', 'hline:', 'hlabel:'];
 /* Incident overlay entities are managed separately from device entities. */
-const isIncidentEntity = (id: string) => id.startsWith('person:') || id.startsWith('marker:');
+const isIncidentEntity = (id: string) => id.startsWith('person:') || id.startsWith('marker:') || id.startsWith('mark:');
 
 /** Device id an entity belongs to (strips track/height-line/height-label prefixes). */
 function ownerId(entityId: string): string {
@@ -368,6 +368,20 @@ function syncIncident(viewer: Cesium.Viewer, incident: IncidentState | null | un
     keep.add(`marker:${m.id}`);
     dot(viewer, `marker:${m.id}`, m, '#E2592A', `\u25B2 ${m.authorName}`, 15);
   }
+  for (const m of Object.values(incident?.marks ?? {})) {
+    const id = `mark:${m.id}`;
+    keep.add(id);
+    const e = viewer.entities.getOrCreateEntity(id);
+    const flat = m.points.flatMap((q) => [q.lon, q.lat]);
+    const color = Cesium.Color.fromCssColorString(m.superseded ? '#888888' : m.kind === 'area' ? '#E2592A' : '#F2C94C');
+    if (m.kind === 'area') {
+      e.polygon = new Cesium.PolygonGraphics({ hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(flat)), material: color.withAlpha(m.superseded ? 0.08 : 0.3), outline: true, outlineColor: color, height: 0 });
+    } else {
+      e.polyline = new Cesium.PolylineGraphics({ positions: Cesium.Cartesian3.fromDegreesArray(flat), width: m.superseded ? 2 : 4, material: color, clampToGround: true });
+    }
+    e.position = new Cesium.ConstantPositionProperty(Cesium.Cartesian3.fromDegrees(m.points[0].lon, m.points[0].lat, 0));
+    e.label = new Cesium.LabelGraphics({ text: `${m.label || m.kind}${m.superseded ? ' (superseded)' : ''}`, font: '12px monospace', fillColor: Cesium.Color.WHITE, outlineColor: Cesium.Color.BLACK, outlineWidth: 3, style: Cesium.LabelStyle.FILL_AND_OUTLINE, disableDepthTestDistance: Number.POSITIVE_INFINITY });
+  }
   for (const entity of viewer.entities.values.slice()) {
     const id = String(entity.id);
     if (isIncidentEntity(id) && !keep.has(id)) viewer.entities.remove(entity);
@@ -380,7 +394,7 @@ function readEntities(viewer: Cesium.Viewer) {
   return viewer.entities.values.flatMap((e) => {
     const id = String(e.id);
     const at = e.position?.getValue(now);
-    if (!at || DERIVED_PREFIXES.some((p) => id.startsWith(p))) return [];
+    if (!at || id.startsWith('mark:') || DERIVED_PREFIXES.some((p) => id.startsWith(p))) return [];
     const c = Cesium.Cartographic.fromCartesian(at);
     const kind = id.startsWith('person:') ? 'participant' : id.startsWith('marker:') ? 'marker' : id.startsWith('dock') ? 'dock' : 'drone';
     return [{ id: id.replace(/^(person|marker):/, ''), kind, lat: Cesium.Math.toDegrees(c.latitude), lon: Cesium.Math.toDegrees(c.longitude), alt: c.height }];

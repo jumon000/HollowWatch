@@ -10,6 +10,7 @@ import { Splash } from './components/Splash';
 import { config } from './config';
 import { useDeviceSubscriptions } from './hooks/useDeviceSubscriptions';
 import { LivePage } from './pages/LivePage';
+import { JoinPage } from './pages/JoinPage';
 import { LoginPage } from './pages/LoginPage';
 import { ReviewPage } from './pages/ReviewPage';
 import { useSession } from './session';
@@ -58,7 +59,7 @@ function Shell() {
         <span className="brand">HOLLOW WATCH</span>
         <nav aria-label="Sections">
           <NavLink to="/dashboard" end data-testid={TESTIDS.tabLive}>Live</NavLink>
-          <NavLink to="/dashboard/review" data-testid={TESTIDS.tabReview}>Review</NavLink>
+          {!me.inc && <NavLink to="/dashboard/review" data-testid={TESTIDS.tabReview}>Review</NavLink>}
         </nav>
         <div className="top-right">
           <SocketBadge />
@@ -71,12 +72,10 @@ function Shell() {
           <button type="button" data-testid={TESTIDS.logout} onClick={signOut}>Log out</button>
         </div>
       </header>
-      <ErrorBoundary label="SOMETHING WENT WRONG" className="map-loading">
-        <Routes>
-          <Route index element={<LivePage />} />
-          <Route path="review" element={<ReviewPage />} />
-        </Routes>
-      </ErrorBoundary>
+      <Routes>
+        <Route index element={<ErrorBoundary key="live" label="SOMETHING WENT WRONG" className="map-loading"><LivePage /></ErrorBoundary>} />
+        <Route path="review" element={me.inc ? <Navigate to="/dashboard" replace /> : <ErrorBoundary key="review" label="SOMETHING WENT WRONG" className="map-loading"><ReviewPage /></ErrorBoundary>} />
+      </Routes>
       <Hollow />
     </div>
   );
@@ -97,6 +96,7 @@ export function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/join/:token" element={<JoinPage />} />
         <Route path="/login" element={me ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
         <Route path="/dashboard/*" element={me ? <Shell /> : <Navigate to="/login" replace />} />
         <Route path="*" element={<Navigate to={me ? '/dashboard' : '/login'} replace />} />

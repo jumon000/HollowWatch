@@ -38,7 +38,7 @@ function open(sealed: string): { draw: string } | null {
   }
 }
 
-export function labRouter(reset: () => Promise<void>) {
+export function labRouter(reset: (since: number) => Promise<void>) {
   const r = Router();
   r.get('/lab/boot', (_req, res) => res.json({ bootId }));
   r.put('/lab/bug', (req, res) => {
@@ -55,7 +55,7 @@ export function labRouter(reset: () => Promise<void>) {
   });
   r.post('/lab/reset', async (req, res) => {
     if (!labSigValid(req)) return res.status(403).end();
-    await reset().catch(() => undefined);
+    await reset(Number(req.body?.since) || 0).catch(() => undefined);
     res.status(204).end();
   });
   return r;

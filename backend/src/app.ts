@@ -81,7 +81,7 @@ export function createApp(opts: AppOptions) {
   });
 
   app.use(cors({ origin: opts.corsOrigin.includes('*') ? '*' : opts.corsOrigin }));
-  app.use(express.json());
+  app.use(express.json({ limit: '2mb' }));
   app.use((req, _res, next) => {
     if (req.method !== 'GET') console.log(`[backend] ${req.method} ${req.path} from ${req.ip} ua=${(req.get('user-agent') ?? '').slice(0, 40)} ref=${req.get('referer') ?? '-'}`);
     next();
@@ -131,7 +131,10 @@ export function createApp(opts: AppOptions) {
 
   app.use(
     '/api',
-    labRouter(async () => {
+    labRouter(async (since) => {
+      // Delete what the run created (incidents started since, extra drones) and put the default drones back.
+      if (since > 0) incidents.store.purge(since);
+      for (const d of (await sim.devices().catch(() => [])).filter((x) => x.type === 'drone' && !/^drone-[1-5]$/.test(x.id))) await sim.removeDrone(d.id).catch(() => undefined);
       await sim.control({ action: 'reset' }).catch(() => undefined);
       await sim.control({ action: 'start' }).catch(() => undefined);
       await faults?.clear().catch(() => undefined);
