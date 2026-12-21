@@ -114,10 +114,7 @@ export function IncidentPanel({ picking, setPicking, picked, setPicked }: Props)
     <section className="block">
       <h2>Incidents</h2>
       {!creating ? (
-        <button type="button" className="primary" data-testid={TESTIDS.incidentNew} onClick={() => {
-            setCreating(true);
-            locate();
-          }}>
+        <button type="button" className="primary" data-testid={TESTIDS.incidentNew} onClick={() => setCreating(true)}>
           New incident
         </button>
       ) : (
@@ -132,7 +129,7 @@ export function IncidentPanel({ picking, setPicking, picked, setPicked }: Props)
             <input data-testid={TESTIDS.incidentFormTitle} value={title} maxLength={80} required onChange={(e) => setTitle(e.target.value)} />
           </label>
           <button type="button" data-testid={TESTIDS.incidentFormLocMap} aria-pressed={picking === 'form'} onClick={() => setPicking('form')}>
-            Pick on map
+            Pick on map (zoom in first)
           </button>
           <button type="button" onClick={locate}>
             Use my location
