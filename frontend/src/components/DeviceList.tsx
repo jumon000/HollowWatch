@@ -4,6 +4,8 @@ import { deviceRowTestId } from '../testids';
 import { useSession } from '../session';
 import { useIncident } from '../store/incident.store';
 
+const NONE: string[] = []; // a stable empty list: a fresh [] in a selector re-renders forever
+
 /** One row per drone, with its dock folded in: this is what an operator thinks of as "a site". */
 export function DeviceList() {
   const devices = useTelemetryStore((s) => s.devices);
@@ -13,7 +15,8 @@ export function DeviceList() {
   const data = useTelemetryStore((s) => s.data);
   const docks = new Map<string, DeviceInfo>(devices.filter((d) => d.type === 'dock').map((d) => [d.id, d]));
   const scoped = useSession((s) => s.me?.inc);
-  const attached = useIncident((s) => s.incident?.drones ?? []);
+  const attachedAll = useIncident((s) => s.incident?.drones);
+  const attached = attachedAll ?? NONE;
   const drones = devices.filter((d) => d.type === 'drone' && (!scoped || attached.includes(d.id)));
 
   return (
