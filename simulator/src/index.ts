@@ -11,6 +11,7 @@ const world = new World({
   tickMs: config.tickMs,
   home: { latitude: config.homeLat, longitude: config.homeLon },
   homeElevation: config.homeElevation,
+  autoFly: config.autoFly,
 });
 
 const publisher = new Publisher(config.backendUrl, config.simSharedSecret);

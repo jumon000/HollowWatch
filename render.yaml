@@ -15,7 +15,7 @@ services:
       - key: GEMINI_MODEL
         value: gemini-3.5-flash-lite
       - key: SIM_DRONES
-        value: "2"
+        value: "5"
       - key: MAP_TILES
         value: google
       - key: MAP_TERRAIN

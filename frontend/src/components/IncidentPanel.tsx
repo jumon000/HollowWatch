@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { mapRef } from '../probe';
 import type { LatLng } from '@cockpit/protocol';
 import { bug } from '../config';
 import { useSession } from '../session';
@@ -23,7 +24,25 @@ export function IncidentPanel({ picking, setPicking, picked, setPicked }: Props)
   const dronePos = useTelemetryStore((s) => (s.selectedDeviceId ? s.data[s.selectedDeviceId]?.global_position?.position : undefined));
   const joined = !!incident?.participants[me.sessionId]?.present;
 
+  const [locMsg, setLocMsg] = useState('');
+  const locate = () => {
+    if (!navigator.geolocation) return setLocMsg('Location unavailable');
+    setLocMsg('Asking for your location…');
+    navigator.geolocation.getCurrentPosition(
+      (g) => {
+        const at = { lat: g.coords.latitude, lon: g.coords.longitude };
+        setPicked(at);
+        setPicking('none');
+        setLocMsg('');
+        mapRef.flyTo(at);
+      },
+      () => setLocMsg('Location denied — pick on the map instead'),
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
+  };
+
   const close = () => {
+    setLocMsg('');
     setCreating(false);
     setTitle('');
     setPicked(null);
@@ -95,7 +114,10 @@ export function IncidentPanel({ picking, setPicking, picked, setPicked }: Props)
     <section className="block">
       <h2>Incidents</h2>
       {!creating ? (
-        <button type="button" className="primary" data-testid={TESTIDS.incidentNew} onClick={() => setCreating(true)}>
+        <button type="button" className="primary" data-testid={TESTIDS.incidentNew} onClick={() => {
+            setCreating(true);
+            locate();
+          }}>
           New incident
         </button>
       ) : (
@@ -112,18 +134,23 @@ export function IncidentPanel({ picking, setPicking, picked, setPicked }: Props)
           <button type="button" data-testid={TESTIDS.incidentFormLocMap} aria-pressed={picking === 'form'} onClick={() => setPicking('form')}>
             Pick on map
           </button>
+          <button type="button" onClick={locate}>
+            Use my location
+          </button>
           <button
             type="button"
             data-testid={TESTIDS.incidentFormLocDrone}
             disabled={!dronePos}
             onClick={() => {
-              setPicked({ lat: dronePos!.latitude, lon: dronePos!.longitude });
+              const at = { lat: dronePos!.latitude, lon: dronePos!.longitude };
+              setPicked(at);
               setPicking('none');
+              mapRef.flyTo(at);
             }}
           >
             Use drone position
           </button>
-          <p className="dim">{picked ? fmt(picked) : 'No location yet'}</p>
+          <p className="dim">{picked ? fmt(picked) : locMsg || 'No location yet'}</p>
           <div className="actions">
             <button type="submit" className="primary" data-testid={TESTIDS.incidentCreate} disabled={busy || !picked || !title.trim()}>
               Create

@@ -5,6 +5,7 @@ import { World } from '../src/world';
 const opts = {
   orgId: 'flytbase',
   drones: 2,
+  presets: false,
   seed: 42,
   speed: 1,
   tickMs: 500,
@@ -83,7 +84,7 @@ describe('World', () => {
 describe('add and remove drones', () => {
   it('adds a drone with its dock, publishes a devices message once, and removes both', async () => {
     const { World } = await import('../src/world');
-    const w = new World({ orgId: 'flytbase', drones: 1, seed: 1, speed: 1, tickMs: 500, home: { latitude: 18.56, longitude: 73.69 }, homeElevation: 500 });
+    const w = new World({ orgId: "flytbase", presets: false, drones: 1, seed: 1, speed: 1, tickMs: 500, home: { latitude: 18.56, longitude: 73.69 }, homeElevation: 500 });
     expect(w.takeDevicesMessage()?.topic).toBe('devices');
     expect(w.takeDevicesMessage()).toBeNull();
 

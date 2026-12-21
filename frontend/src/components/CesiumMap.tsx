@@ -9,6 +9,8 @@ import { TESTIDS } from '../testids';
 
 const HOME_FLY_HEIGHT_M = 1500;
 const PAN_MIN_HEIGHT_M = 400;
+const EARTH_VIEW_HEIGHT_M = 20_000_000;
+const AERIAL_HEIGHT_M = 700;
 
 /* Cockpit palette (libs/shared/configs/colors.ts) */
 const COLOR_TRACK = Cesium.Color.fromCssColorString('#6D8AD3');
@@ -56,8 +58,9 @@ function createImageryProvider(kind: MapTiles): Cesium.UrlTemplateImageryProvide
     });
   }
   return new Cesium.UrlTemplateImageryProvider({
-    url: 'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+    url: 'https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
     subdomains: ['0', '1', '2', '3'],
+    maximumLevel: 20,
     credit: 'Google',
   });
 }
@@ -125,13 +128,15 @@ function tuneScene(viewer: Cesium.Viewer): void {
   scene.globe.maximumScreenSpaceError = 2;
   scene.highDynamicRange = false;
   scene.fog.enabled = false;
+  scene.skyAtmosphere = new Cesium.SkyAtmosphere();
+  scene.globe.showGroundAtmosphere = true;
+  viewer.camera.setView({ destination: Cesium.Cartesian3.fromDegrees(80, 20, EARTH_VIEW_HEIGHT_M) });
   scene.globe.enableLighting = false;
-  scene.globe.showGroundAtmosphere = false;
   if (scene.sun) scene.sun.show = false;
   if (scene.moon) scene.moon.show = false;
   const ctrl = scene.screenSpaceCameraController;
   ctrl.minimumZoomDistance = 20;
-  ctrl.maximumZoomDistance = 50000;
+  ctrl.maximumZoomDistance = 60_000_000;
   ctrl.enableLook = false;
 }
 
@@ -201,7 +206,7 @@ function panToDevice(viewer: Cesium.Viewer, state: TelemetryState, lastSeq: { cu
       : null;
   if (!target) return;
   const groundH = groundHeight(viewer, ground, `pan:${req.deviceId}`, target.lon, target.lat);
-  const height = Math.max(viewer.camera.positionCartographic.height, groundH + PAN_MIN_HEIGHT_M);
+  const height = groundH + AERIAL_HEIGHT_M;
   viewer.camera.flyTo({
     destination: Cesium.Cartesian3.fromDegrees(target.lon, target.lat, height),
     orientation: { heading: 0, pitch: -Cesium.Math.PI_OVER_TWO, roll: 0 },
@@ -253,13 +258,6 @@ function syncEntities(
         });
       }
       entity.billboard!.image = new Cesium.ConstantProperty(dockIcon(online, dockSelected));
-      if (!flownHome.current) {
-        flownHome.current = true;
-        viewer.camera.flyTo({
-          destination: Cesium.Cartesian3.fromDegrees(loc.longitude, loc.latitude, dockGround + HOME_FLY_HEIGHT_M),
-          duration: flownHome.seconds ?? 1.5,
-        });
-      }
       continue;
     }
 
@@ -457,6 +455,35 @@ export function CesiumMap({ incident, onPick, onDrone, instant }: CesiumMapProps
   useEffect(() => {
     if (viewerRef.current) syncIncident(viewerRef.current, incident);
   }, [incident]);
+
+  // Zoom to the incident site (aerial imagery) when an incident opens.
+  const siteId = incident?.id;
+  const site = incident?.location;
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer || !site) return;
+    viewer.camera.flyTo({
+      destination: Cesium.Cartesian3.fromDegrees(site.lon, site.lat, AERIAL_HEIGHT_M),
+      orientation: { heading: 0, pitch: -Cesium.Math.PI_OVER_TWO, roll: 0 },
+      duration: instant ? 0 : 2.5,
+    });
+  }, [siteId]);
+
+  // Fly to a location chosen in the incident form (device GPS or drone GPS).
+  useEffect(() => {
+    mapRef.flyTo = (at) => {
+      const viewer = viewerRef.current;
+      if (!viewer || viewer.isDestroyed()) return;
+      viewer.camera.flyTo({
+        destination: Cesium.Cartesian3.fromDegrees(at.lon, at.lat, AERIAL_HEIGHT_M),
+        orientation: { heading: 0, pitch: -Cesium.Math.PI_OVER_TWO, roll: 0 },
+        duration: 2,
+      });
+    };
+    return () => {
+      mapRef.flyTo = () => {};
+    };
+  }, []);
 
   const choose = (next: MapView) => {
     const viewer = viewerRef.current;

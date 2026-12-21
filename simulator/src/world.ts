@@ -13,9 +13,21 @@ export interface WorldOptions {
   tickMs: number;
   home: { latitude: number; longitude: number };
   homeElevation: number;
+  /** false = place every drone relative to `home` (tests). Default: preset state sites. */
+  presets?: boolean;
+  /** Preset demo drones take off at boot and patrol around their dock. */
+  autoFly?: boolean;
 }
 
 const DOCK_SPACING_M = 150;
+/** Default fleet: one drone per state (Assam, Odisha, Madhya Pradesh, Maharashtra, Goa). */
+const PRESET_SITES = [
+  { name: 'Guwahati, Assam', latitude: 26.1445, longitude: 91.7362, elevation: 55 },
+  { name: 'Bhubaneswar, Odisha', latitude: 20.2961, longitude: 85.8245, elevation: 45 },
+  { name: 'Bhopal, Madhya Pradesh', latitude: 23.2599, longitude: 77.4126, elevation: 500 },
+  { name: 'Pune, Maharashtra', latitude: 18.5204, longitude: 73.8567, elevation: 560 },
+  { name: 'Panaji, Goa', latitude: 15.4909, longitude: 73.8278, elevation: 10 },
+];
 
 export class World {
   readonly drones = new Map<string, Drone>();
@@ -44,25 +56,31 @@ export class World {
   addDrone(req: AddDroneRequest = {}): { drone: DeviceInfo; dock: DeviceInfo } {
     const i = this.nextIndex++;
     const n = i + 1;
+    const preset = this.opts.presets !== false ? PRESET_SITES[i] : undefined;
     const pos =
       typeof req.latitude === 'number' && typeof req.longitude === 'number'
         ? { latitude: req.latitude, longitude: req.longitude }
-        : destination(this.opts.home, 90, DOCK_SPACING_M * i);
+        : preset
+          ? { latitude: preset.latitude, longitude: preset.longitude }
+          : destination(this.opts.home, 90, DOCK_SPACING_M * Math.max(0, i - PRESET_SITES.length));
     const dockId = `dock-${n}`;
     const droneId = `drone-${n}`;
-    const name = (req.name ?? '').trim() || `Drone ${n}`;
-    const dock = new Dock({ id: dockId, name: `Dock ${n}`, droneId, location: { ...pos, altitude: this.opts.homeElevation } });
+    const name = (req.name ?? '').trim() || (preset ? `Drone ${n} · ${preset.name.split(',')[1].trim()}` : `Drone ${n}`);
+    const elevation = preset && !(typeof req.latitude === 'number') ? preset.elevation : this.opts.homeElevation;
+    const dock = new Dock({ id: dockId, name: `Dock ${n}`, droneId, location: { ...pos, altitude: elevation } });
     const drone = new Drone({
       id: droneId,
       name,
       dockId,
       home: pos,
-      homeElevation: this.opts.homeElevation,
+      homeElevation: elevation,
+      patrolRadiusM: preset && this.opts.autoFly ? 150 + i * 40 : undefined,
       heading: Math.round((45 + i * 90 + this.rng() * 20 - 10) % 360),
     });
     this.docks.set(dockId, dock);
     this.drones.set(droneId, drone);
     this.devicesDirty = true;
+    if (preset && this.opts.autoFly) drone.command({ deviceId: droneId, type: 'takeoff' });
     return {
       drone: { id: droneId, type: 'drone', name, dockId },
       dock: { id: dockId, type: 'dock', name: dock.name, droneId },
@@ -100,6 +118,7 @@ export class World {
     this.wind = { speed: 3, direction: 2 };
     for (const d of this.drones.values()) d.reset();
     for (const d of this.docks.values()) d.reset();
+    if (this.opts.autoFly) for (const d of this.drones.values()) if (d.isPatrol) d.command({ deviceId: d.id, type: 'takeoff' });
   }
 
   setSpeed(n: number): void {

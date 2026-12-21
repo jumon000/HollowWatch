@@ -31,6 +31,8 @@ export interface DroneOptions {
   home: LatLon;
   homeElevation: number;
   heading: number;
+  /** Demo drones circle their dock at this radius (m) instead of flying straight, and drain slowly. */
+  patrolRadiusM?: number;
 }
 
 export class Drone {
@@ -57,6 +59,7 @@ export class Drone {
   /** True for a critical-battery landing: descend where the drone is instead of returning. */
   landInPlace = false;
 
+  private readonly patrolRadiusM: number;
   private simTime = 0;
   private lowBatteryWarned = false;
   private pendingAlerts: AlertPayload[] = [];
@@ -68,9 +71,14 @@ export class Drone {
     this.home = { ...opts.home };
     this.homeElevation = opts.homeElevation;
     this.heading = opts.heading;
+    this.patrolRadiusM = opts.patrolRadiusM ?? 0;
     this.latitude = opts.home.latitude;
     this.longitude = opts.home.longitude;
     this.yaw = opts.heading;
+  }
+
+  get isPatrol(): boolean {
+    return this.patrolRadiusM > 0;
   }
 
   get inAir(): boolean {
@@ -110,7 +118,8 @@ export class Drone {
       }
       case 'in_flight': {
         this.hSpeed = CRUISE_SPEED;
-        const next = destination({ latitude: this.latitude, longitude: this.longitude }, this.heading, CRUISE_SPEED * dtSec);
+        if (this.patrolRadiusM > 0) this.yaw = (this.yaw + ((CRUISE_SPEED * dtSec) / this.patrolRadiusM) * (180 / Math.PI) + 360) % 360;
+        const next = destination({ latitude: this.latitude, longitude: this.longitude }, this.yaw, CRUISE_SPEED * dtSec);
         this.latitude = next.latitude;
         this.longitude = next.longitude;
         break;
@@ -134,7 +143,7 @@ export class Drone {
     }
 
     if (this.inAir) {
-      this.battery = Math.max(0, this.battery - BATTERY_DRAIN_PER_SEC * dtSec);
+      this.battery = Math.max(0, this.battery - BATTERY_DRAIN_PER_SEC * (this.patrolRadiusM > 0 ? 0.1 : 1) * dtSec);
       if (this.battery <= LOW_BATTERY_WARN && !this.lowBatteryWarned) {
         this.lowBatteryWarned = true;
         this.alert('warning', 'LOW_BATTERY', `${this.name} battery at ${Math.round(this.battery)}%`);

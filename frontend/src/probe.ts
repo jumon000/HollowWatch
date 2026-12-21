@@ -6,7 +6,8 @@ import { useSession } from './session';
 import { useIncident } from './store/incident.store';
 import { useTelemetryStore } from './store/telemetry.store';
 
-export const mapRef: { viewer: Viewer | null; read: () => Array<{ id: string; kind: string; lat: number; lon: number; alt: number }> } = {
+export const mapRef: { flyTo: (at: { lat: number; lon: number }) => void; viewer: Viewer | null; read: () => Array<{ id: string; kind: string; lat: number; lon: number; alt: number }> } = {
+  flyTo: () => {},
   viewer: null,
   read: () => [],
 };

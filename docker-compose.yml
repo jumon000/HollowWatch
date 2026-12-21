@@ -47,7 +47,7 @@ services:
       BACKEND_URL: http://backend:4000
       SIM_SHARED_SECRET: ${SIM_SHARED_SECRET:-sim-secret}
       ORG_ID: ${ORG_ID:-flytbase}
-      SIM_DRONES: ${SIM_DRONES:-4}
+      SIM_DRONES: ${SIM_DRONES:-5}
       SIM_SEED: ${SIM_SEED:-42}
       SIM_SPEED: ${SIM_SPEED:-1}
       SIM_TICK_MS: ${SIM_TICK_MS:-500}
